@@ -1,19 +1,22 @@
 project:
   type: website
+  resources:
+    - googlef2cf8aeab92ed18e.html
 
 website:
-  description: "A blog built with Quarto"
-  site-url: https://jakobden.github.io/stochastic_parrot # you must change this appropriately for RSS feeds to work properly
+  description: "A space for my thoughts and the things that matter to me"
+  site-url: https://jakobden.github.io/stochastic_parrot
   title: "Stochastic Parrot"
+  open-graph: true
+  twitter-card: true
   navbar:
     right:
       - posts/about.qmd
       - icon: github
-        href: https://github.com/
+        href: https://github.com/JakobDen
 format:
   html:
     theme:
       - cosmo
       - brand
     css: styles.css
-    
