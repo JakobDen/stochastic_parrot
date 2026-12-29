@@ -6,7 +6,7 @@
 - title: "Policygrad evolution"
   path: posts/policygrad-evolution/index.qmd
   image: images/policygrad-evolution/policyevolve.png
-  description: "An interactive family tree of attention variants"
+  description: "An interactive tree of modern policy gradient methods used to train SOTA LLMs"
   
 - title: "RL fundamentals"
   path: sections/rl_fundamentals.qmd
