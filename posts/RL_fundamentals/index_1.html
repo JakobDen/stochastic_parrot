@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-11-25">
+<meta name="description" content="A self-contained development of MDP theory in matrix language, with every claim checked numerically on a small gridworld: Bellman operators, Neumann series, the exact policy gradient, exact optimisation, Jordan decomposition, spectral radius, the Google matrix and the group inverse.">
+
+<title>Matrix formalism for MDPs: exact values, exact policy gradients, and spectral rates – Stochastic Parrot</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-158031087360bce0ff56dc785ce39e06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Stochastic Parrot</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../posts/about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Matrix formalism for MDPs: exact values, exact policy gradients, and spectral rates</h1>
+                  <div>
+        <div class="description">
+          A self-contained development of MDP theory in matrix language, with every claim checked numerically on a small gridworld: Bellman operators, Neumann series, the exact policy gradient, exact optimisation, Jordan decomposition, spectral radius, the Google matrix and the group inverse.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">rl</div>
+                <div class="quarto-category">math</div>
+                <div class="quarto-category">linear-algebra</div>
+                <div class="quarto-category">policy-gradient</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">November 25, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#why-matrix-formalism" id="toc-why-matrix-formalism" class="nav-link active" data-scroll-target="#why-matrix-formalism">Why matrix formalism?</a></li>
+  <li><a href="#a-running-example" id="toc-a-running-example" class="nav-link" data-scroll-target="#a-running-example">A running example</a></li>
+  <li><a href="#the-mdp-as-a-matrix-object" id="toc-the-mdp-as-a-matrix-object" class="nav-link" data-scroll-target="#the-mdp-as-a-matrix-object">The MDP as a matrix object</a></li>
+  <li><a href="#the-bellman-operator-and-the-neumann-series" id="toc-the-bellman-operator-and-the-neumann-series" class="nav-link" data-scroll-target="#the-bellman-operator-and-the-neumann-series">The Bellman operator and the Neumann series</a></li>
+  <li><a href="#occupancy-measure-and-the-objective" id="toc-occupancy-measure-and-the-objective" class="nav-link" data-scroll-target="#occupancy-measure-and-the-objective">Occupancy measure and the objective</a>
+  <ul class="collapse">
+  <li><a href="#q-values-and-advantages-in-matrix-form" id="toc-q-values-and-advantages-in-matrix-form" class="nav-link" data-scroll-target="#q-values-and-advantages-in-matrix-form">Q-values and advantages in matrix form</a></li>
+  </ul></li>
+  <li><a href="#the-exact-policy-gradient" id="toc-the-exact-policy-gradient" class="nav-link" data-scroll-target="#the-exact-policy-gradient">The exact policy gradient</a></li>
+  <li><a href="#monte-carlo-against-the-exact-gradient" id="toc-monte-carlo-against-the-exact-gradient" class="nav-link" data-scroll-target="#monte-carlo-against-the-exact-gradient">Monte Carlo against the exact gradient</a></li>
+  <li><a href="#exact-optimisation-policy-gradient-natural-gradient-policy-iteration" id="toc-exact-optimisation-policy-gradient-natural-gradient-policy-iteration" class="nav-link" data-scroll-target="#exact-optimisation-policy-gradient-natural-gradient-policy-iteration">Exact optimisation: policy gradient, natural gradient, policy iteration</a></li>
+  <li><a href="#spectral-picture" id="toc-spectral-picture" class="nav-link" data-scroll-target="#spectral-picture">Spectral picture</a>
+  <ul class="collapse">
+  <li><a href="#when-ppi-is-not-diagonalisable" id="toc-when-ppi-is-not-diagonalisable" class="nav-link" data-scroll-target="#when-ppi-is-not-diagonalisable">When <span class="math inline">\(P^\pi\)</span> is not diagonalisable</a></li>
+  <li><a href="#the-exact-rate-of-value-iteration" id="toc-the-exact-rate-of-value-iteration" class="nav-link" data-scroll-target="#the-exact-rate-of-value-iteration">The exact rate of value iteration</a></li>
+  </ul></li>
+  <li><a href="#the-google-matrix-and-the-group-inverse" id="toc-the-google-matrix-and-the-group-inverse" class="nav-link" data-scroll-target="#the-google-matrix-and-the-group-inverse">The Google matrix and the group inverse</a>
+  <ul class="collapse">
+  <li><a href="#how-an-occupancy-measure-changes-when-the-policy-changes" id="toc-how-an-occupancy-measure-changes-when-the-policy-changes" class="nav-link" data-scroll-target="#how-an-occupancy-measure-changes-when-the-policy-changes">How an occupancy measure changes when the policy changes</a></li>
+  </ul></li>
+  <li><a href="#summary-the-spectral-dictionary" id="toc-summary-the-spectral-dictionary" class="nav-link" data-scroll-target="#summary-the-spectral-dictionary">Summary: the spectral dictionary</a></li>
+  <li><a href="#what-comes-next" id="toc-what-comes-next" class="nav-link" data-scroll-target="#what-comes-next">What comes next</a>
+  <ul class="collapse">
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<section id="why-matrix-formalism" class="level2">
+<h2 class="anchored" data-anchor-id="why-matrix-formalism">Why matrix formalism?</h2>
+<p>In the <a href="01-policy-gradient-from-scratch.qmd">previous post</a> we estimated <span class="math inline">\(\nabla_\theta J\)</span> from samples and had to use 4000 extra trajectories just to get a reference gradient to compare against. In a <em>finite</em> MDP none of that is necessary: values, occupancy measures and policy gradients are all linear-algebra objects that can be computed exactly.</p>
+<p>Most textbooks introduce the <a href="https://en.wikipedia.org/wiki/Bellman_equation">Bellman equation</a> as a scalar recursion and prove convergence with a scalar contraction argument. That works, but it hides the linear-algebraic structure, which is what makes results like the <a href="https://arxiv.org/abs/1502.05477">TRPO</a> bound, the role of Markov-chain mixing times, and the occupancy identity <span class="math inline">\(d^\pi_\gamma = (1-\gamma)(I-\gamma P^\pi)^{-T}\mu\)</span> short algebraic consequences instead of separate arguments.</p>
+<p>This post develops the formalism and, at every step, <strong>checks it on a concrete MDP</strong>:</p>
+<ol type="1">
+<li>exact policy evaluation and the Neumann series;</li>
+<li>the exact policy gradient (derived in four lines of matrix calculus), compared with the Monte-Carlo estimators from post 1 — including a clean demonstration of the discounting remark we left open;</li>
+<li>exact optimisation: policy gradient, natural policy gradient and policy iteration side by side;</li>
+<li>the spectral picture: Jordan decomposition, the exact rate of value iteration, the Google matrix and the group inverse — the machinery needed for the TRPO bound in a later post.</li>
+</ol>
+</section>
+<section id="a-running-example" class="level2">
+<h2 class="anchored" data-anchor-id="a-running-example">A running example</h2>
+<p>A slippery <span class="math inline">\(4\times4\)</span> gridworld. The agent picks one of four moves; with probability <span class="math inline">\(0.1\)</span> the executed move is uniformly random instead. Acting in the goal cell (bottom-right) pays <span class="math inline">\(+1\)</span> and teleports the agent back to the start (top-left). This is a <em>continuing</em> MDP, so every policy induces an ergodic-looking chain, which is what makes the spectral statements below meaningful.</p>
+<p>The policy is tabular softmax, <span class="math inline">\(\pi_\theta(a\mid x)\propto e^{\theta_{xa}}\)</span> with <span class="math inline">\(\theta\in\mathbb{R}^{16\times 4}\)</span>.</p>
+<div id="lib" class="cell" data-execution_count="1">
+<details class="code-fold">
+<summary>mdplib: the gridworld, exact value / occupancy / policy gradient, Monte-Carlo estimators, spectral tools</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># A small continuing MDP: slippery n x n gridworld, +1 reward in the goal cell,</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># after which the agent is teleported back to the start cell.</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Arrays:  P[a, x, y] = P(y | x, a)      r[x, a]      mu[x]</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>MOVES <span class="op">=</span> [(<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>), (<span class="dv">1</span>, <span class="dv">0</span>), (<span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>), (<span class="dv">0</span>, <span class="dv">1</span>)]  <span class="co"># up, down, left, right</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_gridworld(n<span class="op">=</span><span class="dv">4</span>, slip<span class="op">=</span><span class="fl">0.1</span>):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    S, A <span class="op">=</span> n <span class="op">*</span> n, <span class="dv">4</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> <span class="kw">lambda</span> i, j: i <span class="op">*</span> n <span class="op">+</span> j</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    goal, start <span class="op">=</span> idx(n <span class="op">-</span> <span class="dv">1</span>, n <span class="op">-</span> <span class="dv">1</span>), idx(<span class="dv">0</span>, <span class="dv">0</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    P <span class="op">=</span> np.zeros((A, S, S))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> np.zeros((S, A))</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>            x <span class="op">=</span> idx(i, j)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> x <span class="op">==</span> goal:                       <span class="co"># reward for acting in the goal, then reset</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>                r[x, :] <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>                P[:, x, start] <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>                <span class="cf">continue</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(A):</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>                <span class="cf">for</span> b <span class="kw">in</span> <span class="bu">range</span>(A):              <span class="co"># executed move b; w.p. 'slip' uniformly random</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>                    pb <span class="op">=</span> (<span class="dv">1</span> <span class="op">-</span> slip) <span class="op">*</span> (a <span class="op">==</span> b) <span class="op">+</span> slip <span class="op">/</span> A</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>                    di, dj <span class="op">=</span> MOVES[b]</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>                    ii, jj <span class="op">=</span> <span class="bu">min</span>(<span class="bu">max</span>(i <span class="op">+</span> di, <span class="dv">0</span>), n <span class="op">-</span> <span class="dv">1</span>), <span class="bu">min</span>(<span class="bu">max</span>(j <span class="op">+</span> dj, <span class="dv">0</span>), n <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>                    P[a, x, idx(ii, jj)] <span class="op">+=</span> pb</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> np.zeros(S)<span class="op">;</span> mu[start] <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> P, r, mu</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="co"># ----------------------------- policy-induced objects ------------------------</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax_policy(theta):</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> theta <span class="op">-</span> theta.<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    e <span class="op">=</span> np.exp(z)</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> e <span class="op">/</span> e.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)           <span class="co"># pi[x, a]</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> induced(P, r, pi):</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""P^pi[x,y] = sum_a pi(a|x) P(y|x,a);   r^pi[x] = sum_a pi(a|x) r(x,a)."""</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.einsum(<span class="st">"xa,axy-&gt;xy"</span>, pi, P), (pi <span class="op">*</span> r).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> value(P, r, pi, gamma):</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    Ppi, rpi <span class="op">=</span> induced(P, r, pi)</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.linalg.solve(np.eye(<span class="bu">len</span>(rpi)) <span class="op">-</span> gamma <span class="op">*</span> Ppi, rpi)</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> qvalue(P, r, V, gamma):</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> r <span class="op">+</span> gamma <span class="op">*</span> np.einsum(<span class="st">"axy,y-&gt;xa"</span>, P, V)</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> occupancy(Ppi, mu, gamma):</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""d_gamma^T = (1-gamma) mu^T (I - gamma P^pi)^{-1}  (returned as a vector)."""</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(mu)</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="dv">1</span> <span class="op">-</span> gamma) <span class="op">*</span> np.linalg.solve((np.eye(n) <span class="op">-</span> gamma <span class="op">*</span> Ppi).T, mu)</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> J(P, r, mu, theta, gamma):</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mu <span class="op">@</span> value(P, r, softmax_policy(theta), gamma)</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> exact_policy_gradient(P, r, mu, theta, gamma):</span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""grad_{theta[x,a]} J = 1/(1-gamma) * d_gamma(x) * pi(a|x) * A(x,a)   (tabular softmax)."""</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>    pi <span class="op">=</span> softmax_policy(theta)</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>    Ppi, _ <span class="op">=</span> induced(P, r, pi)</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>    V <span class="op">=</span> value(P, r, pi, gamma)</span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>    Q <span class="op">=</span> qvalue(P, r, V, gamma)</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> occupancy(Ppi, mu, gamma)</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> d[:, <span class="va">None</span>] <span class="op">*</span> pi <span class="op">*</span> (Q <span class="op">-</span> V[:, <span class="va">None</span>]) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma)</span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> optimal_value(P, r, gamma, iters<span class="op">=</span><span class="dv">5000</span>):</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>    V <span class="op">=</span> np.zeros(r.shape[<span class="dv">0</span>])</span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(iters):</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>        V <span class="op">=</span> qvalue(P, r, V, gamma).<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> V</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a><span class="co"># ----------------------------- Monte-Carlo estimators ------------------------</span></span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sample_trajectories(P, r, mu, pi, M, T, rng):</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""M trajectories of length T, vectorised. Returns states, actions, rewards (T x M)."""</span></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>    S <span class="op">=</span> <span class="bu">len</span>(mu)</span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>    cpi, cP <span class="op">=</span> np.cumsum(pi, axis<span class="op">=</span><span class="dv">1</span>), np.cumsum(P, axis<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> rng.choice(S, size<span class="op">=</span>M, p<span class="op">=</span>mu)</span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a>    X, Aa, R <span class="op">=</span> np.zeros((T, M), <span class="bu">int</span>), np.zeros((T, M), <span class="bu">int</span>), np.zeros((T, M))</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(T):</span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a>        a <span class="op">=</span> (rng.random(M)[:, <span class="va">None</span>] <span class="op">&gt;</span> cpi[x]).<span class="bu">sum</span>(<span class="dv">1</span>).clip(<span class="bu">max</span><span class="op">=</span>pi.shape[<span class="dv">1</span>] <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a>        X[t], Aa[t], R[t] <span class="op">=</span> x, a, r[x, a]</span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> (rng.random(M)[:, <span class="va">None</span>] <span class="op">&gt;</span> cP[a, x]).<span class="bu">sum</span>(<span class="dv">1</span>).clip(<span class="bu">max</span><span class="op">=</span>S <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> X, Aa, R</span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> per_trajectory_gradients(kind, X, Aa, R, pi, gamma):</span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""One gradient estimate per trajectory, shape (M, S, A).</span></span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a><span class="co">    kinds:  'vanilla'      (sum_t score_t) * sum_t gamma^t r_t</span></span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a><span class="co">            'rtg'          sum_t gamma^t score_t * G_t          (correct for J_gamma)</span></span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a><span class="co">            'rtg_no_gamma' sum_t         score_t * G_t          (what most code does)</span></span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a><span class="co">    where G_t = sum_{t'&gt;=t} gamma^{t'-t} r_{t'}."""</span></span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a>    T, M <span class="op">=</span> R.shape</span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>    G <span class="op">=</span> np.zeros((T, M))<span class="op">;</span> acc <span class="op">=</span> np.zeros(M)</span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(T <span class="op">-</span> <span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>):</span>
+<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a>        acc <span class="op">=</span> R[t] <span class="op">+</span> gamma <span class="op">*</span> acc</span>
+<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a>        G[t] <span class="op">=</span> acc</span>
+<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> G[<span class="dv">0</span>]</span>
+<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a>    S, A <span class="op">=</span> pi.shape</span>
+<span id="cb1-109"><a href="#cb1-109" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> np.zeros((M, S, A))<span class="op">;</span> rows <span class="op">=</span> np.arange(M)</span>
+<span id="cb1-110"><a href="#cb1-110" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(T):</span>
+<span id="cb1-111"><a href="#cb1-111" aria-hidden="true" tabindex="-1"></a>        score <span class="op">=</span> <span class="op">-</span>pi[X[t]]                              <span class="co"># (M, A)</span></span>
+<span id="cb1-112"><a href="#cb1-112" aria-hidden="true" tabindex="-1"></a>        score[rows, Aa[t]] <span class="op">+=</span> <span class="fl">1.0</span>                      <span class="co"># onehot(a) - pi(.|x)</span></span>
+<span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a>        w <span class="op">=</span> {<span class="st">"vanilla"</span>: total, <span class="st">"rtg"</span>: gamma <span class="op">**</span> t <span class="op">*</span> G[t], <span class="st">"rtg_no_gamma"</span>: G[t]}[kind]</span>
+<span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a>        out[rows, X[t], :] <span class="op">+=</span> w[:, <span class="va">None</span>] <span class="op">*</span> score</span>
+<span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span>
+<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-118"><a href="#cb1-118" aria-hidden="true" tabindex="-1"></a><span class="co"># ----------------------------- exact optimisation ----------------------------</span></span>
+<span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pg_ascent(P, r, mu, gamma, theta0, lr, iters):</span>
+<span id="cb1-120"><a href="#cb1-120" aria-hidden="true" tabindex="-1"></a>    th, out <span class="op">=</span> theta0.copy(), []</span>
+<span id="cb1-121"><a href="#cb1-121" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(iters):</span>
+<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a>        out.append(J(P, r, mu, th, gamma))</span>
+<span id="cb1-123"><a href="#cb1-123" aria-hidden="true" tabindex="-1"></a>        th <span class="op">=</span> th <span class="op">+</span> lr <span class="op">*</span> exact_policy_gradient(P, r, mu, th, gamma)</span>
+<span id="cb1-124"><a href="#cb1-124" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(out)</span>
+<span id="cb1-125"><a href="#cb1-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-126"><a href="#cb1-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-127"><a href="#cb1-127" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> npg_ascent(P, r, mu, gamma, theta0, lr, iters):</span>
+<span id="cb1-128"><a href="#cb1-128" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Natural policy gradient for tabular softmax: theta += lr/(1-gamma) * A(x,a)."""</span></span>
+<span id="cb1-129"><a href="#cb1-129" aria-hidden="true" tabindex="-1"></a>    th, out <span class="op">=</span> theta0.copy(), []</span>
+<span id="cb1-130"><a href="#cb1-130" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(iters):</span>
+<span id="cb1-131"><a href="#cb1-131" aria-hidden="true" tabindex="-1"></a>        out.append(J(P, r, mu, th, gamma))</span>
+<span id="cb1-132"><a href="#cb1-132" aria-hidden="true" tabindex="-1"></a>        pi <span class="op">=</span> softmax_policy(th)</span>
+<span id="cb1-133"><a href="#cb1-133" aria-hidden="true" tabindex="-1"></a>        V <span class="op">=</span> value(P, r, pi, gamma)</span>
+<span id="cb1-134"><a href="#cb1-134" aria-hidden="true" tabindex="-1"></a>        th <span class="op">=</span> th <span class="op">+</span> lr <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma) <span class="op">*</span> (qvalue(P, r, V, gamma) <span class="op">-</span> V[:, <span class="va">None</span>])</span>
+<span id="cb1-135"><a href="#cb1-135" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(out)</span>
+<span id="cb1-136"><a href="#cb1-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-137"><a href="#cb1-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-138"><a href="#cb1-138" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> policy_iteration(P, r, mu, gamma, iters<span class="op">=</span><span class="dv">20</span>):</span>
+<span id="cb1-139"><a href="#cb1-139" aria-hidden="true" tabindex="-1"></a>    S, A <span class="op">=</span> r.shape</span>
+<span id="cb1-140"><a href="#cb1-140" aria-hidden="true" tabindex="-1"></a>    pi <span class="op">=</span> np.full((S, A), <span class="fl">1.0</span> <span class="op">/</span> A)</span>
+<span id="cb1-141"><a href="#cb1-141" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> []</span>
+<span id="cb1-142"><a href="#cb1-142" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(iters):</span>
+<span id="cb1-143"><a href="#cb1-143" aria-hidden="true" tabindex="-1"></a>        V <span class="op">=</span> value(P, r, pi, gamma)</span>
+<span id="cb1-144"><a href="#cb1-144" aria-hidden="true" tabindex="-1"></a>        out.append(mu <span class="op">@</span> V)</span>
+<span id="cb1-145"><a href="#cb1-145" aria-hidden="true" tabindex="-1"></a>        Q <span class="op">=</span> qvalue(P, r, V, gamma)</span>
+<span id="cb1-146"><a href="#cb1-146" aria-hidden="true" tabindex="-1"></a>        pi <span class="op">=</span> np.eye(A)[Q.argmax(<span class="dv">1</span>)]</span>
+<span id="cb1-147"><a href="#cb1-147" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(out)</span>
+<span id="cb1-148"><a href="#cb1-148" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-149"><a href="#cb1-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-150"><a href="#cb1-150" aria-hidden="true" tabindex="-1"></a><span class="co"># ----------------------------- spectral tools --------------------------------</span></span>
+<span id="cb1-151"><a href="#cb1-151" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stationary(Ppi):</span>
+<span id="cb1-152"><a href="#cb1-152" aria-hidden="true" tabindex="-1"></a>    w, L <span class="op">=</span> np.linalg.eig(Ppi.T)</span>
+<span id="cb1-153"><a href="#cb1-153" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> np.real(L[:, np.argmin(<span class="bu">abs</span>(w <span class="op">-</span> <span class="dv">1</span>))])</span>
+<span id="cb1-154"><a href="#cb1-154" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> d <span class="op">/</span> d.<span class="bu">sum</span>()</span>
+<span id="cb1-155"><a href="#cb1-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-156"><a href="#cb1-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-157"><a href="#cb1-157" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> eig_sorted(Ppi):</span>
+<span id="cb1-158"><a href="#cb1-158" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Right eigenvectors U (columns), eigenvalues lam sorted by modulus, W^T = U^{-1} rows."""</span></span>
+<span id="cb1-159"><a href="#cb1-159" aria-hidden="true" tabindex="-1"></a>    lam, U <span class="op">=</span> np.linalg.eig(Ppi)</span>
+<span id="cb1-160"><a href="#cb1-160" aria-hidden="true" tabindex="-1"></a>    o <span class="op">=</span> np.argsort(<span class="op">-</span><span class="bu">abs</span>(lam), kind<span class="op">=</span><span class="st">"stable"</span>)</span>
+<span id="cb1-161"><a href="#cb1-161" aria-hidden="true" tabindex="-1"></a>    lam, U <span class="op">=</span> lam[o], U[:, o]</span>
+<span id="cb1-162"><a href="#cb1-162" aria-hidden="true" tabindex="-1"></a>    <span class="co"># normalise so that the principal right eigenvector is exactly e</span></span>
+<span id="cb1-163"><a href="#cb1-163" aria-hidden="true" tabindex="-1"></a>    U[:, <span class="dv">0</span>] <span class="op">=</span> np.ones(<span class="bu">len</span>(lam))<span class="op">;</span> lam[<span class="dv">0</span>] <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb1-164"><a href="#cb1-164" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> lam, U, np.linalg.inv(U)</span>
+<span id="cb1-165"><a href="#cb1-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-166"><a href="#cb1-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-167"><a href="#cb1-167" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> google_matrix(Ppi, mu, gamma):</span>
+<span id="cb1-168"><a href="#cb1-168" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(mu)</span>
+<span id="cb1-169"><a href="#cb1-169" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> gamma <span class="op">*</span> Ppi <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> gamma) <span class="op">*</span> np.outer(np.ones(n), mu)</span>
+<span id="cb1-170"><a href="#cb1-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-171"><a href="#cb1-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-172"><a href="#cb1-172" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> group_inverse(Pm):</span>
+<span id="cb1-173"><a href="#cb1-173" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""D = (I - Pm + e d^T)^{-1} - e d^T, with d the stationary distribution of Pm."""</span></span>
+<span id="cb1-174"><a href="#cb1-174" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(Pm)<span class="op">;</span> d <span class="op">=</span> stationary(Pm)<span class="op">;</span> E <span class="op">=</span> np.outer(np.ones(n), d)</span>
+<span id="cb1-175"><a href="#cb1-175" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.linalg.inv(np.eye(n) <span class="op">-</span> Pm <span class="op">+</span> E) <span class="op">-</span> E</span>
+<span id="cb1-176"><a href="#cb1-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-177"><a href="#cb1-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-178"><a href="#cb1-178" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tau1(M):</span>
+<span id="cb1-179"><a href="#cb1-179" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""l1 ergodicity coefficient: 1/2 max_{i,j} || M_i. - M_j. ||_1."""</span></span>
+<span id="cb1-180"><a href="#cb1-180" aria-hidden="true" tabindex="-1"></a>    diff <span class="op">=</span> np.<span class="bu">abs</span>(M[:, <span class="va">None</span>, :] <span class="op">-</span> M[<span class="va">None</span>, :, :]).<span class="bu">sum</span>(<span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb1-181"><a href="#cb1-181" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fl">0.5</span> <span class="op">*</span> diff.<span class="bu">max</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div id="setup" class="cell" data-execution_count="2">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>gamma <span class="op">=</span> <span class="fl">0.9</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>P, r, mu <span class="op">=</span> make_gridworld(n<span class="op">=</span><span class="dv">4</span>, slip<span class="op">=</span><span class="fl">0.1</span>)           <span class="co"># P[a, x, y], r[x, a], mu[x]</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>theta <span class="op">=</span> rng.normal(size<span class="op">=</span>r.shape) <span class="op">*</span> <span class="fl">0.5</span>             <span class="co"># a random softmax policy</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>pi <span class="op">=</span> softmax_policy(theta)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> r.shape[<span class="dv">0</span>]</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P:"</span>, P.shape, <span class="st">" r:"</span>, r.shape, <span class="st">" mu is a point mass at the start cell"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>P: (4, 16, 16)  r: (16, 4)  mu is a point mass at the start cell</code></pre>
+</div>
+</div>
+</section>
+<section id="the-mdp-as-a-matrix-object" class="level2">
+<h2 class="anchored" data-anchor-id="the-mdp-as-a-matrix-object">The MDP as a matrix object</h2>
+<p>Fix a finite MDP <span class="math inline">\((\mathcal{X},\mathcal{A},P,r,\mu)\)</span> with <span class="math inline">\(|\mathcal{X}|=n\)</span> and initial distribution <span class="math inline">\(\mu\in\Delta(\mathcal{X})\)</span>. For a stationary policy <span class="math inline">\(\pi\)</span> we collapse the action space into state-to-state dynamics.</p>
+<blockquote class="blockquote">
+<p><strong>Definition 1 (policy-induced transition matrix).</strong> <span class="math inline">\([P^\pi]_{xy}:=\sum_{a}\pi(a\mid x)\,P(y\mid x,a)\)</span>.</p>
+</blockquote>
+<blockquote class="blockquote">
+<p><strong>Definition 2 (expected reward vector).</strong> <span class="math inline">\(r^\pi_x:=\sum_{a}\pi(a\mid x)\,r(x,a)\)</span>.</p>
+</blockquote>
+<p><span class="math inline">\(P^\pi\ge 0\)</span> and <span class="math inline">\(P^\pi e=e\)</span> with <span class="math inline">\(e=(1,\dots,1)^\top\)</span>: it is a <a href="https://en.wikipedia.org/wiki/Stochastic_matrix">right stochastic matrix</a>. The value function <span class="math inline">\(V^\pi_\gamma\in\mathbb{R}^n\)</span> satisfies the matrix Bellman equation</p>
+<p><span class="math display">\[
+V^\pi_\gamma=r^\pi+\gamma P^\pi V^\pi_\gamma
+\quad\Longleftrightarrow\quad
+(I-\gamma P^\pi)\,V^\pi_\gamma=r^\pi .
+\tag{1}
+\]</span></p>
+<div id="induced" class="cell" data-execution_count="3">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Ppi, rpi <span class="op">=</span> induced(P, r, pi)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"max |row sum - 1| of P^pi:"</span>, <span class="bu">abs</span>(Ppi.<span class="bu">sum</span>(<span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>).<span class="bu">max</span>())</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>V <span class="op">=</span> value(P, r, pi, gamma)                         <span class="co"># one linear solve</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Bellman residual ||V - (r + gamma P V)||:"</span>, <span class="bu">abs</span>(V <span class="op">-</span> (rpi <span class="op">+</span> gamma <span class="op">*</span> Ppi <span class="op">@</span> V)).<span class="bu">max</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>max |row sum - 1| of P^pi: 2.220446049250313e-16
+Bellman residual ||V - (r + gamma P V)||: 5.551115123125783e-17</code></pre>
+</div>
+</div>
+</section>
+<section id="the-bellman-operator-and-the-neumann-series" class="level2">
+<h2 class="anchored" data-anchor-id="the-bellman-operator-and-the-neumann-series">The Bellman operator and the Neumann series</h2>
+<blockquote class="blockquote">
+<p><strong>Definition 3.</strong> <span class="math inline">\(\mathcal{T}^\pi V:=r^\pi+\gamma P^\pi V\)</span>.</p>
+</blockquote>
+<blockquote class="blockquote">
+<p><strong>Theorem 1 (contraction in <span class="math inline">\(\ell^\infty\)</span>).</strong> For <span class="math inline">\(\gamma\in[0,1)\)</span>, <span class="math inline">\(\|\mathcal{T}^\pi V-\mathcal{T}^\pi W\|_\infty=\gamma\|P^\pi(V-W)\|_\infty\le\gamma\|V-W\|_\infty\)</span>.</p>
+</blockquote>
+<p><em>Proof.</em> By linearity, <span class="math inline">\(\mathcal{T}^\pi V-\mathcal{T}^\pi W=\gamma P^\pi(V-W)\)</span>. Since <span class="math inline">\(P^\pi\)</span> is row-stochastic, <span class="math inline">\(\|P^\pi\|_\infty=\max_x\sum_y|[P^\pi]_{xy}|=1\)</span>, and submultiplicativity finishes. <span class="math inline">\(\blacksquare\)</span></p>
+<blockquote class="blockquote">
+<p><strong>Corollary 1 (value iteration converges geometrically).</strong> By the <a href="https://en.wikipedia.org/wiki/Banach_fixed-point_theorem">Banach fixed-point theorem</a>, <span class="math inline">\(V_{k+1}=\mathcal{T}^\pi V_k\)</span> converges to the unique fixed point from any start, and <span class="math display">\[\|V_k-V^\pi_\gamma\|_\infty\le\frac{\gamma^k}{1-\gamma}\|V_1-V_0\|_\infty .\tag{2}\]</span></p>
+</blockquote>
+<p>Because <span class="math inline">\(I-\gamma P^\pi\)</span> is invertible, the solution is the resolvent <span class="math inline">\(V^\pi_\gamma=(I-\gamma P^\pi)^{-1}r^\pi\)</span>, and the <a href="https://en.wikipedia.org/wiki/Neumann_series">Neumann series</a> gives it in the time domain:</p>
+<blockquote class="blockquote">
+<p><strong>Theorem 2.</strong> If <span class="math inline">\(\rho(A)&lt;1\)</span>, then <span class="math inline">\(I-A\)</span> is invertible and <span class="math inline">\((I-A)^{-1}=\sum_{k\ge0}A^k\)</span>.</p>
+</blockquote>
+<p>By <a href="https://en.wikipedia.org/wiki/Perron%E2%80%93Frobenius_theorem">Perron–Frobenius</a>, <span class="math inline">\(\rho(P^\pi)=1\)</span>, so <span class="math inline">\(\rho(\gamma P^\pi)=\gamma&lt;1\)</span> and</p>
+<p><span class="math display">\[
+V^\pi_\gamma=\sum_{k=0}^\infty\gamma^k(P^\pi)^k r^\pi .\tag{3}
+\]</span></p>
+<p>Probabilistically, <span class="math inline">\([(P^\pi)^k r^\pi]_x=\mathbb{E}[r(x_k,a_k)\mid x_0=x]\)</span> is the expected reward <span class="math inline">\(k\)</span> steps ahead. Note that value iteration started at <span class="math inline">\(V_0=0\)</span> <strong>is</strong> the partial Neumann sum: <span class="math inline">\(V_K=\sum_{k&lt;K}\gamma^k(P^\pi)^kr^\pi\)</span>.</p>
+<div id="cell-fig-vi" class="cell" data-execution_count="4">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>K <span class="op">=</span> <span class="dv">120</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>V_it, err <span class="op">=</span> np.zeros(n), []</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>S_neu, term <span class="op">=</span> np.zeros(n), rpi.copy()</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(K):</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    err.append(<span class="bu">abs</span>(V_it <span class="op">-</span> V).<span class="bu">max</span>())</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    V_it <span class="op">=</span> rpi <span class="op">+</span> gamma <span class="op">*</span> Ppi <span class="op">@</span> V_it                 <span class="co"># value iteration</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    S_neu <span class="op">+=</span> term<span class="op">;</span> term <span class="op">=</span> gamma <span class="op">*</span> Ppi <span class="op">@</span> term        <span class="co"># Neumann partial sum</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(V_it, S_neu)                     <span class="co"># the same object</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>bound <span class="op">=</span> gamma <span class="op">**</span> np.arange(K) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma) <span class="op">*</span> <span class="bu">abs</span>(rpi).<span class="bu">max</span>()   <span class="co"># (2) with V0 = 0</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">6</span>, <span class="fl">3.6</span>))</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>plt.semilogy(err, label<span class="op">=</span><span class="st">"measured error"</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>plt.semilogy(bound, <span class="st">"--"</span>, label<span class="op">=</span><span class="vs">r"bound </span><span class="kw">(</span><span class="vs">2</span><span class="kw">)</span><span class="vs">"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"k"</span>)<span class="op">;</span> plt.ylabel(<span class="vs">r"</span><span class="dv">$</span><span class="ch">\|</span><span class="vs">V_k - V</span><span class="dv">^</span><span class="er">\</span><span class="vs">pi_</span><span class="er">\</span><span class="vs">gamma</span><span class="ch">\|</span><span class="vs">_</span><span class="er">\</span><span class="vs">infty</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> plt.ylim(<span class="fl">1e-9</span>, <span class="dv">20</span>)<span class="op">;</span> plt.legend()<span class="op">;</span> plt.tight_layout()<span class="op">;</span> plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-vi" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-vi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_1_files/figure-html/fig-vi-output-1.png" width="565" height="336" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-vi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Value iteration from V0 = 0 (equivalently: the partial Neumann sums) against the exact solve, with the worst-case bound (2).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="occupancy-measure-and-the-objective" class="level2">
+<h2 class="anchored" data-anchor-id="occupancy-measure-and-the-objective">Occupancy measure and the objective</h2>
+<p>Values act on the right of <span class="math inline">\(P^\pi\)</span>; distributions act on the left.</p>
+<blockquote class="blockquote">
+<p><strong>Definition 4 (discounted occupancy).</strong> <span class="math display">\[(d^\pi_\gamma)^\top:=(1-\gamma)\,\mu^\top\sum_{k\ge0}(\gamma P^\pi)^k=(1-\gamma)\,\mu^\top(I-\gamma P^\pi)^{-1}.\tag{4}\]</span></p>
+</blockquote>
+<p>It is a probability distribution, <span class="math inline">\((d^\pi_\gamma)^\top e=1\)</span>, namely <span class="math inline">\(\sum_t(1-\gamma)\gamma^t\Pr(x_t=\cdot)\)</span>. The objective is</p>
+<p><span class="math display">\[
+J(\pi)=\mu^\top V^\pi_\gamma=\frac{1}{1-\gamma}\,(d^\pi_\gamma)^\top r^\pi .\tag{5}
+\]</span></p>
+<div id="occupancy" class="cell" data-execution_count="5">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> occupancy(Ppi, mu, gamma)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"sum d ="</span>, d.<span class="bu">sum</span>(), <span class="st">"| J = mu^T V ="</span>, mu <span class="op">@</span> V, <span class="st">"| J = d^T r / (1-gamma) ="</span>, d <span class="op">@</span> rpi <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>sum d = 1.0000000000000004 | J = mu^T V = 0.07721921635270856 | J = d^T r / (1-gamma) = 0.07721921635270862</code></pre>
+</div>
+</div>
+<section id="q-values-and-advantages-in-matrix-form" class="level3">
+<h3 class="anchored" data-anchor-id="q-values-and-advantages-in-matrix-form">Q-values and advantages in matrix form</h3>
+<p>For a fixed action <span class="math inline">\(a\)</span> define <span class="math inline">\([P^a]_{xy}=P(y\mid x,a)\)</span> and <span class="math inline">\(r^a_x=r(x,a)\)</span>. Then</p>
+<p><span class="math display">\[
+Q^\pi_\gamma(\cdot,a)=r^a+\gamma P^aV^\pi_\gamma,\qquad
+A^\pi_\gamma(\cdot,a)=Q^\pi_\gamma(\cdot,a)-V^\pi_\gamma .\tag{6}
+\]</span></p>
+<p>Averaging the advantage of <span class="math inline">\(\pi\)</span> under another policy <span class="math inline">\(\tilde\pi\)</span> and using <span class="math inline">\(V^\pi_\gamma=r^\pi+\gamma P^\pi V^\pi_\gamma\)</span>,</p>
+<p><span class="math display">\[
+\mathbb{E}_{a\sim\tilde\pi(\cdot\mid x)}\big[A^\pi_\gamma(x,a)\big]=(r^{\tilde\pi}-r^\pi)+\gamma\,(P^{\tilde\pi}-P^\pi)\,V^\pi_\gamma .\tag{7}
+\]</span></p>
+<p>This is the <em>surrogate advantage</em> maximised in TRPO and PPO; we will come back to it.</p>
+</section>
+</section>
+<section id="the-exact-policy-gradient" class="level2">
+<h2 class="anchored" data-anchor-id="the-exact-policy-gradient">The exact policy gradient</h2>
+<p>Consider the tabular softmax policy. The whole derivation is one differentiation of (1). Write <span class="math inline">\(\partial\)</span> for the derivative with respect to a single parameter <span class="math inline">\(\theta_{xa}\)</span>. From <span class="math inline">\(V=(I-\gamma P^\pi)^{-1}r^\pi\)</span>,</p>
+<p><span class="math display">\[
+\partial V=(I-\gamma P^\pi)^{-1}\big(\partial r^\pi+\gamma\,\partial P^\pi\,V\big),
+\qquad\text{so}\qquad
+\partial J=\mu^\top\partial V=\frac{1}{1-\gamma}\,(d^\pi_\gamma)^\top\big(\partial r^\pi+\gamma\,\partial P^\pi\,V\big),
+\]</span></p>
+<p>where we used (4). The vector in parentheses has entries <span class="math inline">\(\partial\sum_{a'}\pi(a'\mid x')\big(r(x',a')+\gamma\sum_y P(y\mid x',a')V(y)\big)\)</span> with <span class="math inline">\(V\)</span> held fixed, i.e.&nbsp;<span class="math inline">\(\partial\sum_{a'}\pi(a'\mid x')\,Q^\pi_\gamma(x',a')\)</span>. Only the row <span class="math inline">\(x'=x\)</span> of the policy depends on <span class="math inline">\(\theta_{xa}\)</span>, and for a softmax <span class="math inline">\(\partial\pi(a'\mid x)/\partial\theta_{xa}=\pi(a'\mid x)(\mathbb{1}[a=a']-\pi(a\mid x))\)</span>. Hence <span class="math inline">\(\sum_{a'}\partial\pi(a'\mid x)Q(x,a')=\pi(a\mid x)\big(Q(x,a)-V(x)\big)\)</span> and</p>
+<blockquote class="blockquote">
+<p><strong>Theorem 5 (policy gradient, tabular softmax).</strong> <span class="math display">\[\frac{\partial J}{\partial\theta_{xa}}=\frac{1}{1-\gamma}\;d^\pi_\gamma(x)\;\pi(a\mid x)\;A^\pi_\gamma(x,a).\tag{8}\]</span></p>
+</blockquote>
+<p>States are weighted by the <strong>discounted occupancy</strong>, actions by their <strong>advantage</strong>. This is the same object that post 1 estimated with <span class="math inline">\(\gamma^t\,\nabla\log\pi\,\hat G_t\)</span>; here it is computed in closed form. A finite-difference check:</p>
+<div id="fd-check" class="cell" data-execution_count="6">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>g_exact <span class="op">=</span> exact_policy_gradient(P, r, mu, theta, gamma)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>g_fd, h <span class="op">=</span> np.zeros_like(theta), <span class="fl">1e-6</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">4</span>):</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        tp, tm <span class="op">=</span> theta.copy(), theta.copy()<span class="op">;</span> tp[x, a] <span class="op">+=</span> h<span class="op">;</span> tm[x, a] <span class="op">-=</span> h</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        g_fd[x, a] <span class="op">=</span> (J(P, r, mu, tp, gamma) <span class="op">-</span> J(P, r, mu, tm, gamma)) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> h)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"max |exact - finite difference| ="</span>, <span class="bu">abs</span>(g_exact <span class="op">-</span> g_fd).<span class="bu">max</span>(), <span class="st">"  (gradient norm"</span>, <span class="bu">round</span>(np.linalg.norm(g_exact), <span class="dv">4</span>), <span class="st">")"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>max |exact - finite difference| = 4.968075057246168e-10   (gradient norm 0.0528 )</code></pre>
+</div>
+</div>
+</section>
+<section id="monte-carlo-against-the-exact-gradient" class="level2">
+<h2 class="anchored" data-anchor-id="monte-carlo-against-the-exact-gradient">Monte Carlo against the exact gradient</h2>
+<p>Now the reference gradient is exact, so we can ask quantitatively what post 1 only argued. We compare three estimators built from sampled trajectories:</p>
+<ul>
+<li><code>vanilla</code>: <span class="math inline">\(\big(\sum_t\nabla\log\pi_t\big)\sum_t\gamma^tr_t\)</span>;</li>
+<li><code>rtg</code>: <span class="math inline">\(\sum_t\gamma^{t}\,\nabla\log\pi_t\;\hat G_t\)</span> with the discounted reward-to-go <span class="math inline">\(\hat G_t=\sum_{t'\ge t}\gamma^{t'-t}r_{t'}\)</span> — the correct estimator for <span class="math inline">\(J_\gamma\)</span>;</li>
+<li><code>rtg_no_gamma</code>: the same without the factor <span class="math inline">\(\gamma^t\)</span> — what most implementations do.</li>
+</ul>
+<p>The metric is <span class="math inline">\(1-\cos(\hat g_N,g_{\text{exact}})\)</span> for a batch of <span class="math inline">\(N\)</span> trajectories. For an unbiased estimator the error of <span class="math inline">\(\hat g_N\)</span> shrinks like <span class="math inline">\(N^{-1/2}\)</span>, so <span class="math inline">\(1-\cos\)</span> shrinks like <span class="math inline">\(1/N\)</span>. A biased one flattens out.</p>
+<div id="mc" class="cell" data-execution_count="7">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cos(a, b):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> a <span class="op">@</span> b <span class="op">/</span> (np.linalg.norm(a) <span class="op">*</span> np.linalg.norm(b))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mc_curves(gamma, T, M<span class="op">=</span><span class="dv">20000</span>, Ns<span class="op">=</span><span class="dv">2</span> <span class="op">**</span> np.arange(<span class="dv">2</span>, <span class="dv">13</span>), reps<span class="op">=</span><span class="dv">40</span>, seed<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    g_ex <span class="op">=</span> exact_policy_gradient(P, r, mu, theta, gamma).ravel()</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    X, Aa, R <span class="op">=</span> sample_trajectories(P, r, mu, pi, M, T, rng)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> {}</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> kind <span class="kw">in</span> [<span class="st">"vanilla"</span>, <span class="st">"rtg"</span>, <span class="st">"rtg_no_gamma"</span>]:</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        G <span class="op">=</span> per_trajectory_gradients(kind, X, Aa, R, pi, gamma).reshape(M, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        out[kind] <span class="op">=</span> [np.mean([<span class="dv">1</span> <span class="op">-</span> cos(G[rng.integers(<span class="dv">0</span>, M, N)].mean(<span class="dv">0</span>), g_ex) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(reps)]) <span class="cf">for</span> N <span class="kw">in</span> Ns]</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        out[kind <span class="op">+</span> <span class="st">"_norm"</span>] <span class="op">=</span> np.linalg.norm(G.mean(<span class="dv">0</span>)) <span class="op">/</span> np.linalg.norm(g_ex)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Ns, out</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> {<span class="fl">0.9</span>: mc_curves(<span class="fl">0.9</span>, T<span class="op">=</span><span class="dv">80</span>), <span class="fl">0.97</span>: mc_curves(<span class="fl">0.97</span>, T<span class="op">=</span><span class="dv">250</span>)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div id="cell-fig-mc" class="cell" data-execution_count="8">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, (g, (Ns, out)) <span class="kw">in</span> <span class="bu">zip</span>(ax, res.items()):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> kind, label <span class="kw">in</span> [(<span class="st">"vanilla"</span>, <span class="st">"vanilla"</span>), (<span class="st">"rtg"</span>, <span class="vs">r"reward-to-go, with </span><span class="dv">$</span><span class="er">\</span><span class="vs">gamma</span><span class="dv">^</span><span class="vs">t</span><span class="dv">$</span><span class="vs">"</span>), (<span class="st">"rtg_no_gamma"</span>, <span class="vs">r"reward-to-go, no </span><span class="dv">$</span><span class="er">\</span><span class="vs">gamma</span><span class="dv">^</span><span class="vs">t</span><span class="dv">$</span><span class="vs">"</span>)]:</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        a.loglog(Ns, out[kind], <span class="st">"o-"</span>, label<span class="op">=</span>label)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    a.loglog(Ns, <span class="dv">3</span> <span class="op">*</span> out[<span class="st">"vanilla"</span>][<span class="dv">0</span>] <span class="op">*</span> (Ns[<span class="dv">0</span>] <span class="op">/</span> Ns), <span class="st">"k:"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"1/N"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    a.set_title(<span class="vs">rf"</span><span class="dv">$</span><span class="er">\</span><span class="vs">gamma=</span><span class="sc">{</span>g<span class="sc">}</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> a.set_xlabel(<span class="st">"batch size N"</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>ax[<span class="dv">0</span>].set_ylabel(<span class="vs">r"</span><span class="dv">$</span><span class="vs">1-</span><span class="er">\</span><span class="vs">cos</span><span class="kw">(</span><span class="er">\</span><span class="vs">hat g_N,</span><span class="ch">\,</span><span class="vs">g_{</span><span class="ch">\r</span><span class="vs">m exact}</span><span class="kw">)</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> ax[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()<span class="op">;</span> plt.show()</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({g: <span class="bu">round</span>(out[<span class="st">"rtg_no_gamma_norm"</span>], <span class="dv">1</span>) <span class="cf">for</span> g, (Ns, out) <span class="kw">in</span> res.items()}, <span class="st">"&lt;- |mean of no-gamma estimator| / |exact gradient|"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-mc" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_1_files/figure-html/fig-mc-output-1.png" width="949" height="354" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: 1 - cos between a batch-N Monte-Carlo gradient and the exact gradient (8). Unbiased estimators decay like 1/N; dropping gamma^t gives a plateau.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{0.9: np.float64(13.4), 0.97: np.float64(8.6)} &lt;- |mean of no-gamma estimator| / |exact gradient|</code></pre>
+</div>
+</div>
+<p>Three observations.</p>
+<ol type="1">
+<li>Both unbiased estimators converge to the exact gradient, and <code>rtg</code> needs roughly 8 times fewer trajectories than <code>vanilla</code> for the same accuracy (compare where the curves cross a fixed height, e.g.&nbsp;<span class="math inline">\(0.05\)</span>). Reward-to-go reduces variance without changing the expectation, as proved in post 1. The curves reach the <span class="math inline">\(1/N\)</span> slope only once <span class="math inline">\(N\)</span> is large enough that noise is no longer the whole story; <code>vanilla</code> is still in the transition region at <span class="math inline">\(N=4096\)</span>.</li>
+<li>Dropping <span class="math inline">\(\gamma^t\)</span> <strong>changes the expectation</strong>. At small <span class="math inline">\(N\)</span> it actually wins (its per-trajectory weights are less spread out, so the estimate is less noisy), then it flattens out at a bias floor instead of following <span class="math inline">\(1/N\)</span>. The estimator weights state <span class="math inline">\(x\)</span> by its (undiscounted) visit frequency instead of the discounted occupancy <span class="math inline">\(d^\pi_\gamma(x)\)</span> in (8), so it is not the gradient of <span class="math inline">\(J_\gamma\)</span>. The floor is lower for <span class="math inline">\(\gamma=0.97\)</span> than for <span class="math inline">\(\gamma=0.9\)</span>: as <span class="math inline">\(\gamma\to1\)</span>, discounted and undiscounted visitation agree better. This is part of why the shortcut survives in practice, and it is a first hint for the later post on <span class="math inline">\(\gamma=1\)</span>.</li>
+<li>The magnitude is also off (last line printed above), so the bias is invisible to optimisers that normalise the gradient, such as Adam. In post 1 we left this discounting question open; here it is quantified rather than argued.</li>
+</ol>
+</section>
+<section id="exact-optimisation-policy-gradient-natural-gradient-policy-iteration" class="level2">
+<h2 class="anchored" data-anchor-id="exact-optimisation-policy-gradient-natural-gradient-policy-iteration">Exact optimisation: policy gradient, natural gradient, policy iteration</h2>
+<p>With exact gradients we can follow optimisation dynamics without any sampling noise. Three methods, all starting from the uniform policy:</p>
+<ul>
+<li><strong>Policy gradient (PG):</strong> <span class="math inline">\(\theta\leftarrow\theta+\eta\nabla J(\theta)\)</span>, with (8).</li>
+<li><strong>Natural policy gradient (NPG)</strong> for the tabular softmax: <span class="math inline">\(\theta\leftarrow\theta+\frac{\eta}{1-\gamma}A^\pi_\gamma\)</span> (Agarwal et al., 2021).</li>
+<li><strong>Policy iteration (PI):</strong> evaluate exactly, then act greedily on <span class="math inline">\(Q^\pi_\gamma\)</span>. It is the <span class="math inline">\(\eta\to\infty\)</span> limit of NPG, because <span class="math inline">\(\pi_{\theta+\eta A}\to\text{greedy}\)</span>.</li>
+</ul>
+<p>The optimum <span class="math inline">\(J^\star\)</span> comes from value iteration on the Bellman <em>optimality</em> operator.</p>
+<div id="opt" class="cell" data-execution_count="9">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>theta0 <span class="op">=</span> np.zeros_like(theta)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>J_star <span class="op">=</span> mu <span class="op">@</span> optimal_value(P, r, gamma)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>curves <span class="op">=</span> {</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PG, lr=100"</span>:   pg_ascent(P, r, mu, gamma, theta0, <span class="dv">100</span>, <span class="dv">3000</span>),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"NPG, lr=1"</span>:    npg_ascent(P, r, mu, gamma, theta0, <span class="dv">1</span>, <span class="dv">3000</span>),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"NPG, lr=10"</span>:   npg_ascent(P, r, mu, gamma, theta0, <span class="dv">10</span>, <span class="dv">3000</span>),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PI"</span>:           policy_iteration(P, r, mu, gamma, <span class="dv">12</span>),</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div id="cell-fig-opt" class="cell" data-execution_count="10">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.8</span>))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, c <span class="kw">in</span> curves.items():</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    plt.semilogx(np.arange(<span class="dv">1</span>, <span class="bu">len</span>(c) <span class="op">+</span> <span class="dv">1</span>), np.maximum(J_star <span class="op">-</span> c, <span class="fl">1e-14</span>), label<span class="op">=</span>k)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>plt.yscale(<span class="st">"log"</span>)<span class="op">;</span> plt.xlabel(<span class="st">"iteration"</span>)<span class="op">;</span> plt.ylabel(<span class="vs">r"</span><span class="dv">$</span><span class="vs">J</span><span class="dv">^\s</span><span class="vs">tar-J</span><span class="kw">(</span><span class="er">\</span><span class="vs">pi_k</span><span class="kw">)</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> plt.legend()<span class="op">;</span> plt.tight_layout()<span class="op">;</span> plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-opt" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-opt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_1_files/figure-html/fig-opt-output-1.png" width="613" height="355" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-opt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Suboptimality J* - J during exact optimisation (no sampling noise anywhere).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Softmax PG spends a long time on a plateau (the gradient is proportional to <span class="math inline">\(\pi(a\mid x)\)</span>, so it is tiny wherever the policy is nearly deterministic and wrong), while NPG removes the factor <span class="math inline">\(\pi(a\mid x)\,d^\pi_\gamma(x)\)</span> and moves in logit space by the advantage itself. In this MDP policy iteration is exact after two improvement steps.</p>
+</section>
+<section id="spectral-picture" class="level2">
+<h2 class="anchored" data-anchor-id="spectral-picture">Spectral picture</h2>
+<p>So far we used <span class="math inline">\(P^\pi\)</span> only through <span class="math inline">\((I-\gamma P^\pi)^{-1}\)</span>. Its spectrum tells us <em>how fast</em> things converge and how sensitive they are. Take the uniform policy and assume first that <span class="math inline">\(P^\pi\)</span> is <a href="https://en.wikipedia.org/wiki/Diagonalizable_matrix">diagonalisable</a>:</p>
+<p><span class="math display">\[
+P^\pi=U\Lambda U^{-1},\quad\Lambda=\operatorname{diag}(\lambda_1,\dots,\lambda_n),\quad 1=\lambda_1\ge|\lambda_2|\ge\dots\ge|\lambda_n|,
+\tag{9}
+\]</span></p>
+<p>with right eigenvectors <span class="math inline">\(u_i\)</span> (columns of <span class="math inline">\(U\)</span>) and left eigenvectors <span class="math inline">\(w_i^\top\)</span> (rows of <span class="math inline">\(U^{-1}\)</span>), <span class="math inline">\(w_i^\top u_j=\delta_{ij}\)</span>. (We call the eigenvector matrix <span class="math inline">\(U\)</span> rather than <span class="math inline">\(V\)</span>, which is reserved for values.) Then <span class="math inline">\(I-\gamma P^\pi=U(I-\gamma\Lambda)U^{-1}\)</span> inverts cleanly:</p>
+<p><span class="math display">\[
+\boxed{(I-\gamma P^\pi)^{-1}=\sum_{i=1}^n\frac{1}{1-\gamma\lambda_i}\,u_iw_i^\top}\qquad
+V^\pi_\gamma=\sum_{i=1}^n\frac{w_i^\top r^\pi}{1-\gamma\lambda_i}\,u_i .
+\tag{10}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\gamma&lt;1\)</span> is necessary: the pole at <span class="math inline">\(\gamma\lambda_1=1\)</span> is exactly the principal mode.</li>
+<li>Since <span class="math inline">\(P^\pi e=e\)</span> we have <span class="math inline">\(u_1=e\)</span>, and <span class="math inline">\(w_1=d^\pi\)</span> is the stationary distribution, so the <span class="math inline">\(i=1\)</span> term is <span class="math inline">\(\frac{(d^\pi)^\top r^\pi}{1-\gamma}e\)</span>: the average reward, amplified by the effective horizon. As <span class="math inline">\(\gamma\to1^-\)</span> it dominates (<a href="https://en.wikipedia.org/wiki/Laurent_series">Laurent expansion</a>): <span class="math inline">\(V^\pi_\gamma=\frac{r^\pi_{\rm avg}}{1-\gamma}e+O(1)\)</span>.</li>
+</ul>
+<div id="spectrum" class="cell" data-execution_count="11">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>Ppi_u <span class="op">=</span> induced(P, r, np.full(r.shape, <span class="fl">0.25</span>))[<span class="dv">0</span>]       <span class="co"># uniform policy</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>rpi_u <span class="op">=</span> induced(P, r, np.full(r.shape, <span class="fl">0.25</span>))[<span class="dv">1</span>]</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>lam, U, W <span class="op">=</span> eig_sorted(Ppi_u)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>d_u <span class="op">=</span> stationary(Ppi_u)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"reconstruction error:"</span>, <span class="bu">abs</span>(U <span class="op">@</span> np.diag(lam) <span class="op">@</span> W <span class="op">-</span> Ppi_u).<span class="bu">max</span>(), <span class="st">"| cond(U):"</span>, <span class="bu">round</span>(np.linalg.cond(U), <span class="dv">1</span>))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"left eigenvector w_1 equals the stationary distribution:"</span>, <span class="bu">abs</span>(W[<span class="dv">0</span>] <span class="op">-</span> d_u).<span class="bu">max</span>() <span class="op">&lt;</span> <span class="fl">1e-12</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"|lambda_2| ="</span>, <span class="bu">round</span>(<span class="bu">abs</span>(lam[<span class="dv">1</span>]), <span class="dv">4</span>), <span class="st">" (spectral gap"</span>, <span class="bu">round</span>(<span class="dv">1</span> <span class="op">-</span> <span class="bu">abs</span>(lam[<span class="dv">1</span>]), <span class="dv">4</span>), <span class="st">") ; complex eigenvalues:"</span>, <span class="bu">int</span>((<span class="bu">abs</span>(lam.imag) <span class="op">&gt;</span> <span class="fl">1e-9</span>).<span class="bu">sum</span>()))</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co"># the explicit resolvent formula (10)</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>g0 <span class="op">=</span> <span class="fl">0.95</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>V_spec <span class="op">=</span> <span class="bu">sum</span>((W[i] <span class="op">@</span> rpi_u) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> g0 <span class="op">*</span> lam[i]) <span class="op">*</span> U[:, i] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n))</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"spectral formula vs linear solve:"</span>, <span class="bu">abs</span>(V_spec <span class="op">-</span> np.linalg.solve(np.eye(n) <span class="op">-</span> g0 <span class="op">*</span> Ppi_u, rpi_u)).<span class="bu">max</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>reconstruction error: 1.9984287215849654e-15 | cond(U): 16.8
+left eigenvector w_1 equals the stationary distribution: True
+|lambda_2| = 0.8536  (spectral gap 0.1464 ) ; complex eigenvalues: 4
+spectral formula vs linear solve: 1.9080049092792448e-15</code></pre>
+</div>
+</div>
+<div id="cell-fig-spec" class="cell" data-execution_count="12">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>th <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, <span class="dv">200</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">4.2</span>, <span class="fl">4.2</span>))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>plt.plot(np.cos(th), np.sin(th), <span class="st">"k-"</span>, lw<span class="op">=</span><span class="fl">0.6</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>plt.plot(lam.real, lam.imag, <span class="st">"o"</span>)<span class="op">;</span> plt.axhline(<span class="dv">0</span>, c<span class="op">=</span><span class="st">"gray"</span>, lw<span class="op">=</span><span class="fl">0.4</span>)<span class="op">;</span> plt.axvline(<span class="dv">0</span>, c<span class="op">=</span><span class="st">"gray"</span>, lw<span class="op">=</span><span class="fl">0.4</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>plt.gca().set_aspect(<span class="st">"equal"</span>)<span class="op">;</span> plt.xlabel(<span class="st">"Re"</span>)<span class="op">;</span> plt.ylabel(<span class="st">"Im"</span>)<span class="op">;</span> plt.tight_layout()<span class="op">;</span> plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-spec" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-spec-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_1_files/figure-html/fig-spec-output-1.png" width="397" height="369" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-spec-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Spectrum of P^pi for the uniform policy: all eigenvalues except lambda_1 = 1 lie strictly inside the unit disk.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="when-ppi-is-not-diagonalisable" class="level3">
+<h3 class="anchored" data-anchor-id="when-ppi-is-not-diagonalisable">When <span class="math inline">\(P^\pi\)</span> is not diagonalisable</h3>
+<p>If <span class="math inline">\(P^\pi\)</span> is defective we use the <a href="https://en.wikipedia.org/wiki/Jordan_normal_form">Jordan form</a> <span class="math inline">\(P^\pi=UJU^{-1}\)</span>. For a block <span class="math inline">\(J_k(\lambda)=\lambda I+N\)</span> with <span class="math inline">\(N^k=0\)</span> nilpotent, the Neumann series truncates:</p>
+<p><span class="math display">\[
+(I-\gamma J_k(\lambda))^{-1}=\frac{1}{1-\gamma\lambda}\Big(I+\sum_{m=1}^{k-1}\Big(\frac{\gamma}{1-\gamma\lambda}\Big)^mN^m\Big),
+\tag{11}
+\]</span></p>
+<p>because <span class="math inline">\(I-\gamma J_k(\lambda)=(1-\gamma\lambda)\big(I-\tfrac{\gamma}{1-\gamma\lambda}N\big)\)</span>. Invertibility again requires <span class="math inline">\(\gamma\lambda\ne1\)</span>, and the blow-up near the pole is polynomial of order <span class="math inline">\(k\)</span>. This is not exotic: a deterministic chain <span class="math inline">\(0\to1\to2\to2\)</span> is defective.</p>
+<div id="jordan" class="cell" data-execution_count="13">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>Pchain <span class="op">=</span> np.array([[<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>], [<span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>]])</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"eigenvalues of the chain 0-&gt;1-&gt;2-&gt;2:"</span>, np.<span class="bu">round</span>(np.linalg.eigvals(Pchain), <span class="dv">6</span>), <span class="st">" rank of eigenvector matrix:"</span>, np.linalg.matrix_rank(np.linalg.eig(Pchain)[<span class="dv">1</span>], tol<span class="op">=</span><span class="fl">1e-8</span>), <span class="st">"of 3 (defective)"</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>lam0, g0, k <span class="op">=</span> <span class="fl">0.5</span>, <span class="fl">0.9</span>, <span class="dv">3</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> np.diag(np.ones(k <span class="op">-</span> <span class="dv">1</span>), <span class="dv">1</span>)                           <span class="co"># nilpotent shift, N^3 = 0</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>Jk <span class="op">=</span> lam0 <span class="op">*</span> np.eye(k) <span class="op">+</span> N</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>lhs <span class="op">=</span> np.linalg.inv(np.eye(k) <span class="op">-</span> g0 <span class="op">*</span> Jk)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>rhs <span class="op">=</span> (np.eye(k) <span class="op">+</span> <span class="bu">sum</span>((g0 <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> g0 <span class="op">*</span> lam0)) <span class="op">**</span> m <span class="op">*</span> np.linalg.matrix_power(N, m) <span class="cf">for</span> m <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, k))) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> g0 <span class="op">*</span> lam0)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"formula (11) vs direct inverse:"</span>, <span class="bu">abs</span>(lhs <span class="op">-</span> rhs).<span class="bu">max</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>eigenvalues of the chain 0-&gt;1-&gt;2-&gt;2: [0.+0.j 0.+0.j 1.+0.j]  rank of eigenvector matrix: 2 of 3 (defective)
+formula (11) vs direct inverse: 8.881784197001252e-16</code></pre>
+</div>
+</div>
+</section>
+<section id="the-exact-rate-of-value-iteration" class="level3">
+<h3 class="anchored" data-anchor-id="the-exact-rate-of-value-iteration">The exact rate of value iteration</h3>
+<p>Theorem 1 gives a worst-case rate <span class="math inline">\(\gamma\)</span> that ignores the chain. The spectrum sharpens this.</p>
+<blockquote class="blockquote">
+<p><strong>Theorem 3 (asymptotic rate).</strong> Let <span class="math inline">\(P^\pi\)</span> be ergodic with stationary distribution <span class="math inline">\(d^\pi\)</span>. If <span class="math inline">\(V_0\)</span> is such that <span class="math inline">\((d^\pi)^\top(V_0-V^\pi_\gamma)=0\)</span>, then the error of value iteration decays as <span class="math display">\[\limsup_{k\to\infty}\|e_k\|_\infty^{1/k}\le\gamma\,|\lambda_2|.\tag{12}\]</span></p>
+</blockquote>
+<p><em>Proof sketch.</em> <span class="math inline">\(e_{k+1}=\gamma P^\pi e_k\)</span>, so <span class="math inline">\(e_k=\gamma^k\sum_i\lambda_i^k(w_i^\top e_0)\,u_i\)</span>. Since <span class="math inline">\(w_1=d^\pi\)</span>, the hypothesis kills the <span class="math inline">\(i=1\)</span> term, and the <span class="math inline">\(i=2\)</span> mode dominates. <span class="math inline">\(\blacksquare\)</span></p>
+<p>The hypothesis is not decoration: the principal mode <span class="math inline">\(w_1^\top e_0\,e\)</span> is a <em>constant</em> shift of the value function, and it can only contract at the worst-case rate <span class="math inline">\(\gamma\)</span> because <span class="math inline">\(\lambda_1=1\)</span>. Both cases, measured:</p>
+<div id="cell-fig-rate" class="cell" data-execution_count="14">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> vi_error_curve(Pm, rm, g, V0, K):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    Vs <span class="op">=</span> np.linalg.solve(np.eye(<span class="bu">len</span>(rm)) <span class="op">-</span> g <span class="op">*</span> Pm, rm)<span class="op">;</span> V_, out <span class="op">=</span> V0.copy(), []</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(K):</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>        V_ <span class="op">=</span> rm <span class="op">+</span> g <span class="op">*</span> Pm <span class="op">@</span> V_<span class="op">;</span> out.append(<span class="bu">abs</span>(V_ <span class="op">-</span> Vs).<span class="bu">max</span>())</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(out), Vs</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>))</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>g1 <span class="op">=</span> <span class="fl">0.9</span><span class="op">;</span> rg <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>Vs <span class="op">=</span> np.linalg.solve(np.eye(n) <span class="op">-</span> g1 <span class="op">*</span> Ppi_u, rpi_u)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>e0 <span class="op">=</span> rg.normal(size<span class="op">=</span>n)<span class="op">;</span> e0_good <span class="op">=</span> e0 <span class="op">-</span> (d_u <span class="op">@</span> e0)       <span class="co"># w_1^T e_0 = 0</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>K1 <span class="op">=</span> <span class="dv">90</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> e_init, lab <span class="kw">in</span> [(e0, <span class="st">"generic initial error"</span>), (e0_good, <span class="vs">r"</span><span class="dv">$</span><span class="vs">w_1</span><span class="dv">^</span><span class="ch">\t</span><span class="vs">op e_0=0</span><span class="dv">$</span><span class="vs">"</span>)]:</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>    ax[<span class="dv">0</span>].semilogy(vi_error_curve(Ppi_u, rpi_u, g1, Vs <span class="op">+</span> e_init, K1)[<span class="dv">0</span>], label<span class="op">=</span>lab)</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>kk <span class="op">=</span> np.arange(K1)</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>ax[<span class="dv">0</span>].semilogy(<span class="fl">0.8</span> <span class="op">*</span> g1 <span class="op">**</span> kk, <span class="st">"k--"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">gamma</span><span class="dv">^</span><span class="vs">k</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>ax[<span class="dv">0</span>].semilogy(<span class="fl">0.5</span> <span class="op">*</span> (g1 <span class="op">*</span> <span class="bu">abs</span>(lam[<span class="dv">1</span>])) <span class="op">**</span> kk, <span class="st">"k:"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="kw">(</span><span class="er">\</span><span class="vs">gamma</span><span class="cf">|</span><span class="er">\</span><span class="vs">lambda_2</span><span class="cf">|</span><span class="kw">)</span><span class="dv">^</span><span class="vs">k</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>ax[<span class="dv">0</span>].set_ylim(<span class="fl">1e-13</span>, <span class="dv">10</span>)<span class="op">;</span> ax[<span class="dv">0</span>].set_xlabel(<span class="st">"k"</span>)<span class="op">;</span> ax[<span class="dv">0</span>].set_ylabel(<span class="st">"error"</span>)<span class="op">;</span> ax[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> two_cluster(eps, m<span class="op">=</span><span class="dv">10</span>):</span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>    B, C <span class="op">=</span> np.zeros((<span class="dv">2</span> <span class="op">*</span> m, <span class="dv">2</span> <span class="op">*</span> m)), np.zeros((<span class="dv">2</span> <span class="op">*</span> m, <span class="dv">2</span> <span class="op">*</span> m))</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>    B[:m, :m] <span class="op">=</span> B[m:, m:] <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> m<span class="op">;</span> C[:m, m:] <span class="op">=</span> C[m:, :m] <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> m</span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="dv">1</span> <span class="op">-</span> eps) <span class="op">*</span> B <span class="op">+</span> eps <span class="op">*</span> C                       <span class="co"># eigenvalues: 1, 1-2*eps, 0, ..., 0</span></span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>g2, K2 <span class="op">=</span> <span class="fl">0.99</span>, <span class="dv">400</span></span>
+<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a>rc <span class="op">=</span> np.r_[np.ones(<span class="dv">10</span>), np.zeros(<span class="dv">10</span>)]</span>
+<span id="cb21-26"><a href="#cb21-26" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> eps <span class="kw">in</span> [<span class="fl">0.25</span>, <span class="fl">0.1</span>, <span class="fl">0.02</span>, <span class="fl">0.005</span>]:</span>
+<span id="cb21-27"><a href="#cb21-27" aria-hidden="true" tabindex="-1"></a>    Pc <span class="op">=</span> two_cluster(eps)<span class="op">;</span> dc <span class="op">=</span> stationary(Pc)<span class="op">;</span> l2 <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> <span class="dv">2</span> <span class="op">*</span> eps</span>
+<span id="cb21-28"><a href="#cb21-28" aria-hidden="true" tabindex="-1"></a>    Vs_c <span class="op">=</span> np.linalg.solve(np.eye(<span class="dv">20</span>) <span class="op">-</span> g2 <span class="op">*</span> Pc, rc)</span>
+<span id="cb21-29"><a href="#cb21-29" aria-hidden="true" tabindex="-1"></a>    e0c <span class="op">=</span> rg.normal(size<span class="op">=</span><span class="dv">20</span>)<span class="op">;</span> e0c <span class="op">-=</span> dc <span class="op">@</span> e0c</span>
+<span id="cb21-30"><a href="#cb21-30" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> ax[<span class="dv">1</span>].semilogy(vi_error_curve(Pc, rc, g2, Vs_c <span class="op">+</span> e0c, K2)[<span class="dv">0</span>], label<span class="op">=</span><span class="vs">rf"</span><span class="dv">$</span><span class="ch">\v</span><span class="vs">arepsilon=</span><span class="sc">{</span>eps<span class="sc">}</span><span class="dv">$</span><span class="vs">,  </span><span class="dv">$</span><span class="er">\</span><span class="vs">gamma</span><span class="cf">|</span><span class="er">\</span><span class="vs">lambda_2</span><span class="cf">|</span><span class="vs">=</span><span class="sc">{</span>g2 <span class="op">*</span> l2<span class="sc">:.3f}</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb21-31"><a href="#cb21-31" aria-hidden="true" tabindex="-1"></a>    e_c <span class="op">=</span> vi_error_curve(Pc, rc, g2, Vs_c <span class="op">+</span> e0c, K2)[<span class="dv">0</span>]</span>
+<span id="cb21-32"><a href="#cb21-32" aria-hidden="true" tabindex="-1"></a>    ax[<span class="dv">1</span>].semilogy(e_c[<span class="dv">1</span>] <span class="op">*</span> (g2 <span class="op">*</span> l2) <span class="op">**</span> (np.arange(K2) <span class="op">-</span> <span class="dv">1</span>), <span class="st">":"</span>, c<span class="op">=</span>c[<span class="dv">0</span>].get_color(), lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb21-33"><a href="#cb21-33" aria-hidden="true" tabindex="-1"></a>ax[<span class="dv">1</span>].set_ylim(<span class="fl">1e-13</span>, <span class="dv">10</span>)<span class="op">;</span> ax[<span class="dv">1</span>].set_xlabel(<span class="st">"k"</span>)<span class="op">;</span> ax[<span class="dv">1</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb21-34"><a href="#cb21-34" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()<span class="op">;</span> plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-rate" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_1_files/figure-html/fig-rate-output-1.png" width="950" height="354" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Left: value iteration on the gridworld (uniform policy, gamma = 0.9). An initial error orthogonal to w_1 decays at gamma*|lambda_2|, a generic one only at gamma. Right: two-cluster chains with controlled spectral gap, gamma = 0.99.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The <strong>spectral gap</strong> <span class="math inline">\(\delta=1-|\lambda_2|\)</span> controls the mixing time of the chain:</p>
+<p><span class="math display">\[
+t_{\rm mix}\sim\frac1\delta=\frac{1}{1-|\lambda_2|}.\tag{13}
+\]</span></p>
+<p>Fast-mixing chains give well-conditioned Bellman systems (left curve: converges almost immediately even at <span class="math inline">\(\gamma=0.99\)</span>); slow-mixing chains (<span class="math inline">\(|\lambda_2|\approx1\)</span>, right-most curves) crawl at nearly the worst-case rate even for moderate <span class="math inline">\(\gamma\)</span>.</p>
+</section>
+</section>
+<section id="the-google-matrix-and-the-group-inverse" class="level2">
+<h2 class="anchored" data-anchor-id="the-google-matrix-and-the-group-inverse">The Google matrix and the group inverse</h2>
+<p>For the next steps we want the <em>perturbation</em> of the occupancy measure when the policy changes. The right tool is a stochastic matrix whose stationary distribution is exactly <span class="math inline">\(d^\pi_\gamma\)</span>.</p>
+<blockquote class="blockquote">
+<p><strong>Proposition 1 (Google-matrix characterisation).</strong> Define <span class="math display">\[P^\pi_\gamma:=\gamma P^\pi+(1-\gamma)\,e\mu^\top .\tag{14}\]</span> Then <span class="math inline">\(P^\pi_\gamma\)</span> is row-stochastic with unique stationary distribution <span class="math inline">\(d^\pi_\gamma\)</span>, i.e.&nbsp;<span class="math inline">\((d^\pi_\gamma)^\top P^\pi_\gamma=(d^\pi_\gamma)^\top\)</span>.</p>
+</blockquote>
+<p><em>Proof.</em> Use <span class="math inline">\((d^\pi_\gamma)^\top e=1\)</span> and (4): <span class="math inline">\((d^\pi_\gamma)^\top\big(\gamma P^\pi+(1-\gamma)e\mu^\top\big)=(1-\gamma)\mu^\top\big[\gamma(I-\gamma P^\pi)^{-1}P^\pi+I\big]=(1-\gamma)\mu^\top(I-\gamma P^\pi)^{-1}=(d^\pi_\gamma)^\top .\ \blacksquare\)</span></p>
+<p>This is PageRank’s “teleportation” with teleport probability <span class="math inline">\(1-\gamma\)</span> and teleport distribution <span class="math inline">\(\mu\)</span>: discounting <em>is</em> a random restart. The left eigenvectors <span class="math inline">\(w_i\)</span>, <span class="math inline">\(i\ge2\)</span>, of <span class="math inline">\(P^\pi\)</span> stay left eigenvectors of <span class="math inline">\(P^\pi_\gamma\)</span> (because <span class="math inline">\(w_i^\top e=0\)</span>), with eigenvalues <span class="math inline">\(\gamma\lambda_i\)</span>, so the spectrum of <span class="math inline">\(P^\pi_\gamma\)</span> is <span class="math inline">\(\{1,\gamma\lambda_2,\dots,\gamma\lambda_n\}\)</span>: discounting is a spectral contraction.</p>
+<p>When <span class="math inline">\(\gamma=1\)</span>, <span class="math inline">\(I-P^\pi\)</span> is singular. On the complement of its null space we use the <a href="https://en.wikipedia.org/wiki/Drazin_inverse#Group_inverse">group inverse</a>, here <span class="math inline">\(D:=(I-P)^\#=(I-P+ed^\top)^{-1}-ed^\top\)</span>, characterised by <span class="math inline">\((I-P)D=I-ed^\top\)</span>. For the Google matrix write <span class="math inline">\(D^\pi_\gamma:=(I-P^\pi_\gamma)^\#\)</span>.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="A spectral formula that looks right and is not">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>A spectral formula that looks right and is not
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>It is tempting to write <span class="math inline">\(D^\pi_\gamma=\sum_{i\ge2}\frac{1}{1-\gamma\lambda_i}u_iw_i^\top\)</span> with the <em>same</em> eigenvectors as <span class="math inline">\(P^\pi\)</span>. The left eigenvectors do carry over, but the <strong>right</strong> eigenvectors of <span class="math inline">\(P^\pi_\gamma\)</span> do not: <span class="math inline">\(P^\pi_\gamma u_i=\gamma\lambda_iu_i+(1-\gamma)(\mu^\top u_i)\,e\)</span>, so the correct ones are <span class="math display">\[\tilde u_i=u_i-c_i\,e,\qquad c_i=\frac{(1-\gamma)\,\mu^\top u_i}{1-\gamma\lambda_i},\qquad
+D^\pi_\gamma=\sum_{i=2}^n\frac{1}{1-\gamma\lambda_i}\,\tilde u_iw_i^\top .\tag{15}\]</span> The numerical check below shows how large the discrepancy of the naive formula is.</p>
+</div>
+</div>
+<div id="google" class="cell" data-execution_count="15">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>gamma <span class="op">=</span> <span class="fl">0.9</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>mu_ <span class="op">=</span> mu</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>Pg <span class="op">=</span> google_matrix(Ppi_u, mu_, gamma)<span class="op">;</span> dg <span class="op">=</span> occupancy(Ppi_u, mu_, gamma)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P_gamma row-stochastic:"</span>, <span class="bu">abs</span>(Pg.<span class="bu">sum</span>(<span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>).<span class="bu">max</span>() <span class="op">&lt;</span> <span class="fl">1e-12</span>, <span class="st">"| (d_gamma)^T P_gamma = (d_gamma)^T :"</span>, <span class="bu">abs</span>(dg <span class="op">@</span> Pg <span class="op">-</span> dg).<span class="bu">max</span>())</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>sp <span class="op">=</span> np.sort(<span class="bu">abs</span>(np.linalg.eigvals(Pg)))[::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"spectrum of P_gamma:"</span>, np.<span class="bu">round</span>(sp[:<span class="dv">4</span>], <span class="dv">4</span>), <span class="st">" vs  1, gamma*|lambda_i|:"</span>, np.<span class="bu">round</span>(gamma <span class="op">*</span> <span class="bu">abs</span>(lam[<span class="dv">1</span>:<span class="dv">4</span>]), <span class="dv">4</span>))</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>D <span class="op">=</span> group_inverse(Pg)<span class="op">;</span> e1 <span class="op">=</span> np.ones(n)</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"(I - P_gamma) D = I - e d^T :"</span>, <span class="bu">abs</span>((np.eye(n) <span class="op">-</span> Pg) <span class="op">@</span> D <span class="op">-</span> (np.eye(n) <span class="op">-</span> np.outer(e1, dg))).<span class="bu">max</span>())</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>D_naive <span class="op">=</span> <span class="bu">sum</span>(np.outer(U[:, i], W[i]) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma <span class="op">*</span> lam[i]) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n))</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>D_corr  <span class="op">=</span> <span class="bu">sum</span>(np.outer(U[:, i] <span class="op">-</span> (<span class="dv">1</span> <span class="op">-</span> gamma) <span class="op">*</span> (mu_ <span class="op">@</span> U[:, i]) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma <span class="op">*</span> lam[i]) <span class="op">*</span> e1, W[i]) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gamma <span class="op">*</span> lam[i]) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n))</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"naive formula error: </span><span class="sc">{</span><span class="bu">abs</span>(D <span class="op">-</span> D_naive)<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.3f}</span><span class="ss">   |   formula (15) error: </span><span class="sc">{</span><span class="bu">abs</span>(D <span class="op">-</span> D_corr)<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.1e}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>P_gamma row-stochastic: True | (d_gamma)^T P_gamma = (d_gamma)^T : 1.3877787807814457e-17
+spectrum of P_gamma: [1.     0.7682 0.6231 0.6006]  vs  1, gamma*|lambda_i|: [0.7682 0.6231 0.6006]
+(I - P_gamma) D = I - e d^T : 7.771561172376096e-16
+naive formula error: 0.377   |   formula (15) error: 2.5e-15</code></pre>
+</div>
+</div>
+<section id="how-an-occupancy-measure-changes-when-the-policy-changes" class="level3">
+<h3 class="anchored" data-anchor-id="how-an-occupancy-measure-changes-when-the-policy-changes">How an occupancy measure changes when the policy changes</h3>
+<blockquote class="blockquote">
+<p><strong>Lemma 1 (Schweitzer–Meyer perturbation identity).</strong> For two policies <span class="math inline">\(\pi,\tilde\pi\)</span>, <span class="math display">\[(d^{\tilde\pi}_\gamma)^\top-(d^\pi_\gamma)^\top=\gamma\,(d^\pi_\gamma)^\top\,(P^{\tilde\pi}-P^\pi)\,D^{\tilde\pi}_\gamma .\tag{16}\]</span></p>
+</blockquote>
+<p><em>Proof.</em> From <span class="math inline">\((I-P)D=I-ed^\top\)</span> for the chain <span class="math inline">\(\tilde\pi\)</span>: <span class="math inline">\((d^\pi_\gamma)^\top(I-P^{\tilde\pi}_\gamma)D^{\tilde\pi}_\gamma=(d^\pi_\gamma)^\top-(d^{\tilde\pi}_\gamma)^\top\)</span>. And <span class="math inline">\((d^\pi_\gamma)^\top(I-P^{\tilde\pi}_\gamma)=(d^\pi_\gamma)^\top(P^\pi_\gamma-P^{\tilde\pi}_\gamma)=\gamma(d^\pi_\gamma)^\top(P^\pi-P^{\tilde\pi})\)</span>, because <span class="math inline">\(d^\pi_\gamma\)</span> is stationary for <span class="math inline">\(P^\pi_\gamma\)</span> and the teleport terms cancel. Combining gives (16). <span class="math inline">\(\blacksquare\)</span></p>
+<div id="lemma1" class="cell" data-execution_count="16">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>rg <span class="op">=</span> np.random.default_rng(<span class="dv">5</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>pi_new <span class="op">=</span> softmax_policy(rg.normal(size<span class="op">=</span>r.shape))</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>Pt, _ <span class="op">=</span> induced(P, r, pi_new)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>d_new <span class="op">=</span> occupancy(Pt, mu, gamma)<span class="op">;</span> D_new <span class="op">=</span> group_inverse(google_matrix(Pt, mu, gamma))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>lhs <span class="op">=</span> d_new <span class="op">-</span> dg<span class="op">;</span> rhs <span class="op">=</span> gamma <span class="op">*</span> dg <span class="op">@</span> (Pt <span class="op">-</span> Ppi_u) <span class="op">@</span> D_new</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"max |LHS - RHS| ="</span>, <span class="bu">abs</span>(lhs <span class="op">-</span> rhs).<span class="bu">max</span>(), <span class="st">"   (size of the change:"</span>, <span class="bu">abs</span>(lhs).<span class="bu">max</span>().<span class="bu">round</span>(<span class="dv">4</span>), <span class="st">")"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>max |LHS - RHS| = 1.1102230246251565e-16    (size of the change: 0.1264 )</code></pre>
+</div>
+</div>
+<p>Identity (16) turns “how far does the occupancy move?” into “how large is <span class="math inline">\(D^{\tilde\pi}_\gamma\)</span> acting on zero-sum vectors?”, and that is measured by Dobrushin’s ergodicity coefficient.</p>
+<blockquote class="blockquote">
+<p><strong>Definition 6.</strong> For <span class="math inline">\(M\in\mathbb{R}^{n\times n}\)</span>, <span class="math inline">\(\;\tau_1[M]:=\sup_{x^\top e=0,\ \|x\|_1=1}\|M^\top x\|_1=\tfrac12\max_{i,j}\|M_{i\cdot}-M_{j\cdot}\|_1.\)</span></p>
+</blockquote>
+<blockquote class="blockquote">
+<p><strong>Theorem 4 (spectral bound).</strong> With <span class="math inline">\(C_i=\|\tilde u_i\|_\infty\|w_i\|_1\)</span>, <span class="math display">\[\tau_1[D^\pi_\gamma]\le\sum_{i=2}^n\frac{C_i}{|1-\gamma\lambda_i|}\le\sum_{i=2}^n\frac{C_i}{1-\gamma|\lambda_i|}.\tag{17}\]</span></p>
+</blockquote>
+<p><em>Proof.</em> For a zero-sum <span class="math inline">\(x\)</span> with <span class="math inline">\(\|x\|_1=1\)</span>, <span class="math inline">\(|\tilde u_i^\top x|\le\|\tilde u_i\|_\infty\)</span> and <span class="math inline">\(\|w_i\|_1\)</span> bounds the rest of <span class="math inline">\(\|(D^\pi_\gamma)^\top x\|_1\le\sum_i|1-\gamma\lambda_i|^{-1}|\tilde u_i^\top x|\,\|w_i\|_1\)</span>. <span class="math inline">\(\blacksquare\)</span></p>
+<p>The classical TRPO analysis, which does not use the spectrum, replaces <span class="math inline">\(\tau_1[D^\pi_\gamma]\)</span> by the worst-case factor <span class="math inline">\(1/(1-\gamma)\)</span>. How different are they?</p>
+<div id="cell-fig-tau" class="cell" data-execution_count="17">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>gs <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> <span class="fl">10.0</span> <span class="op">**</span> <span class="op">-</span>np.linspace(<span class="fl">0.3</span>, <span class="dv">4</span>, <span class="dv">30</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>tau, b_nc, b_c <span class="op">=</span> [], [], []</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> g <span class="kw">in</span> gs:</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    Dg <span class="op">=</span> group_inverse(google_matrix(Ppi_u, mu, g))</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    tau.append(tau1(Dg))</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    b_nc.append(<span class="bu">sum</span>(<span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> g <span class="op">*</span> <span class="bu">abs</span>(lam[i])) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n)))</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    c_ <span class="op">=</span> [(<span class="dv">1</span> <span class="op">-</span> g) <span class="op">*</span> (mu <span class="op">@</span> U[:, i]) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> g <span class="op">*</span> lam[i]) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n)]</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    b_c.append(<span class="bu">sum</span>(np.<span class="bu">abs</span>(U[:, i] <span class="op">-</span> c_[i <span class="op">-</span> <span class="dv">1</span>] <span class="op">*</span> np.ones(n)).<span class="bu">max</span>() <span class="op">*</span> np.<span class="bu">abs</span>(W[i]).<span class="bu">sum</span>() <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> g <span class="op">*</span> <span class="bu">abs</span>(lam[i])) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, n)))</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.8</span>))</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>plt.loglog(<span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gs), <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gs), <span class="st">"k--"</span>, label<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="vs">1/</span><span class="kw">(</span><span class="vs">1-</span><span class="er">\</span><span class="vs">gamma</span><span class="kw">)</span><span class="dv">$</span><span class="vs">  </span><span class="kw">(</span><span class="vs">worst case</span><span class="kw">)</span><span class="vs">"</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>plt.loglog(<span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gs), b_c, label<span class="op">=</span><span class="vs">r"bound </span><span class="kw">(</span><span class="vs">17</span><span class="kw">)</span><span class="vs">, with </span><span class="dv">$</span><span class="vs">C_i</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>plt.loglog(<span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gs), b_nc, label<span class="op">=</span><span class="vs">r"</span><span class="dv">$\s</span><span class="vs">um_i 1/</span><span class="kw">(</span><span class="vs">1-</span><span class="er">\</span><span class="vs">gamma</span><span class="cf">|</span><span class="er">\</span><span class="vs">lambda_i</span><span class="cf">|</span><span class="kw">)</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>plt.loglog(<span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> gs), tau, <span class="st">"o-"</span>, ms<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="ch">\t</span><span class="vs">au_1</span><span class="pp">[D^</span><span class="er">\</span><span class="pp">pi_</span><span class="er">\</span><span class="pp">gamma]</span><span class="dv">$</span><span class="vs"> </span><span class="kw">(</span><span class="vs">exact</span><span class="kw">)</span><span class="vs">"</span>)</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="vs">r"</span><span class="dv">$</span><span class="vs">1/</span><span class="kw">(</span><span class="vs">1-</span><span class="er">\</span><span class="vs">gamma</span><span class="kw">)</span><span class="dv">$</span><span class="vs">"</span>)<span class="op">;</span> plt.legend(fontsize<span class="op">=</span><span class="dv">8</span>)<span class="op">;</span> plt.tight_layout()<span class="op">;</span> plt.show()</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"tau_1 at gamma=0.9999:"</span>, <span class="bu">round</span>(tau[<span class="op">-</span><span class="dv">1</span>], <span class="dv">2</span>), <span class="st">"   vs   1/(1-gamma) = 10000"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-tau" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-tau-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_1_files/figure-html/fig-tau-output-1.png" width="614" height="354" class="figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tau-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: The ergodicity coefficient of the group inverse stays bounded as gamma -&gt; 1, while the worst-case factor 1/(1-gamma) blows up.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tau_1 at gamma=0.9999: 9.14    vs   1/(1-gamma) = 10000</code></pre>
+</div>
+</div>
+<p>The limit <span class="math inline">\(\lim_{\gamma\to1^-}\tau_1[D^\pi_\gamma]=\tau_1[D^\pi]\)</span> is <strong>finite if and only if</strong> <span class="math inline">\(|\lambda_i|&lt;1\)</span> for all <span class="math inline">\(i\ge2\)</span>, i.e.&nbsp;when the chain is ergodic. The crude factor <span class="math inline">\(1/(1-\gamma)\)</span> ignores the spectral gap entirely, and this is the bottleneck that the next posts attack.</p>
+</section>
+</section>
+<section id="summary-the-spectral-dictionary" class="level2">
+<h2 class="anchored" data-anchor-id="summary-the-spectral-dictionary">Summary: the spectral dictionary</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Object</th>
+<th style="text-align: left;">Definition</th>
+<th style="text-align: left;">Matrix form</th>
+<th style="text-align: left;">Spectral representation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Value</strong> <span class="math inline">\(V^\pi_\gamma\)</span></td>
+<td style="text-align: left;">fixed point of <span class="math inline">\(\mathcal{T}^\pi\)</span></td>
+<td style="text-align: left;"><span class="math inline">\((I-\gamma P^\pi)^{-1}r^\pi\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\sum_{i=1}^n\frac{w_i^\top r^\pi}{1-\gamma\lambda_i}u_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Occupancy</strong> <span class="math inline">\((d^\pi_\gamma)^\top\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\sum_t(1-\gamma)\gamma^t\Pr(x_t=\cdot)\)</span></td>
+<td style="text-align: left;"><span class="math inline">\((1-\gamma)\mu^\top(I-\gamma P^\pi)^{-1}\)</span></td>
+<td style="text-align: left;">stationary vector of <span class="math inline">\(P^\pi_\gamma\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Return</strong> <span class="math inline">\(J\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\mathbb{E}\sum_t\gamma^tr_t\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\mu^\top V^\pi_\gamma=\frac{(d^\pi_\gamma)^\top r^\pi}{1-\gamma}\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\frac{(d^\pi)^\top r^\pi}{1-\gamma}+\sum_{i\ge2}\frac{(\mu^\top u_i)(w_i^\top r^\pi)}{1-\gamma\lambda_i}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Policy gradient</strong></td>
+<td style="text-align: left;"><span class="math inline">\(\nabla_\theta J\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\frac{1}{1-\gamma}d^\pi_\gamma(x)\,\pi(a\mid x)\,A^\pi_\gamma(x,a)\)</span></td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Group inverse</strong> <span class="math inline">\(D^\pi_\gamma\)</span></td>
+<td style="text-align: left;">fundamental matrix of <span class="math inline">\(P^\pi_\gamma\)</span></td>
+<td style="text-align: left;"><span class="math inline">\((I-P^\pi_\gamma+e(d^\pi_\gamma)^\top)^{-1}-e(d^\pi_\gamma)^\top\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\sum_{i\ge2}\frac{1}{1-\gamma\lambda_i}\tilde u_iw_i^\top\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Ergodicity coeff.</strong></td>
+<td style="text-align: left;"><span class="math inline">\(\sup_{x^\top e=0,\|x\|_1=1}\|(D^\pi_\gamma)^\top x\|_1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\frac12\max_{i,j}\|D_{i\cdot}-D_{j\cdot}\|_1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\le\sum_{i\ge2}\frac{C_i}{1-\gamma|\lambda_i|}\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The spectral gap <span class="math inline">\(\delta=1-|\lambda_2|\)</span> governs the mixing time, the rate of value iteration and the sensitivity of occupancy measures to policy updates.</p>
+</section>
+<section id="what-comes-next" class="level2">
+<h2 class="anchored" data-anchor-id="what-comes-next">What comes next</h2>
+<p>With (7), (16) and (17) in hand, a policy improvement bound is an exercise in matrix perturbation theory: how far can <span class="math inline">\((d^{\tilde\pi}_\gamma)^\top\)</span> move when <span class="math inline">\(\pi\to\tilde\pi\)</span>, and what does that do to the surrogate advantage? In the next post we derive the TRPO bound in this language and ask why the choice <span class="math inline">\(\gamma=1\)</span>, which looks hopeless through the factor <span class="math inline">\(1/(1-\gamma)\)</span>, works fine in practice.</p>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references">References</h3>
+<ul>
+<li><strong>Sutton, McAllester, Singh, Mansour (1999).</strong> Policy gradient methods for reinforcement learning with function approximation. <em>NeurIPS</em>.</li>
+<li><strong>Agarwal, Kakade, Lee, Mahajan (2021).</strong> On the theory of policy gradient methods: optimality, approximation, and distribution shift. <em>JMLR</em>.</li>
+<li><strong>Puterman (2005).</strong> <em>Markov Decision Processes: Discrete Stochastic Dynamic Programming.</em> Wiley. (Chapter 8: Laurent series and matrix formalism.)</li>
+<li><strong>Meyer (1980).</strong> <a href="https://epubs.siam.org/doi/10.1137/0601032">The condition of a finite Markov chain and perturbation bounds for the limiting probabilities.</a> <em>SIAM J. Algebraic Discrete Methods</em> 1(3).</li>
+<li><strong>Seneta (1991).</strong> <a href="https://link.springer.com/chapter/10.1007/978-1-4612-3122-6_7">Sensitivity analysis, ergodicity coefficients, and rank-one updates.</a> In <em>Numerical Solution of Markov Chains</em>.</li>
+<li><strong>Levin, Peres (2017).</strong> <em>Markov Chains and Mixing Times</em> (2nd ed.). AMS. (Chapter 12: spectral gap and mixing.)</li>
+</ul>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/jakobden\.github\.io\/stochastic_parrot");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
