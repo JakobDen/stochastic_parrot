@@ -1,0 +1,221 @@
+---
+title: "Policy gradient from scratch: REINFORCE Actor-Critic and reward-to-go"
+date: 2026-11-25
+categories: [rl, math, policy-gradient, pytorch]
+description: "Deriving the simplest policy gradient estimators, showing that reward-to-go and a baseline do not bias them, and training a neural policy with all three in PyTorch on LunarLander."
+draft: false
+format:
+  html:
+    html-math-method: mathjax
+    toc: true
+---
+
+## What this post is about
+
+Everything in modern RL for LLMs (PPO, GRPO, ...) is a descendant of one identity:
+
+$$
+\nabla_\theta\, \mathbb{E}_{\tau\sim\pi_\theta}\big[R(\tau)\big] \;=\; \mathbb{E}_{\tau\sim\pi_\theta}\Big[\Big(\sum_t \nabla_\theta \log \pi_\theta(a_t\mid s_t)\Big) R(\tau)\Big].
+$$
+
+We derive it, make it less noisy in two steps (**reward-to-go**, then a **baseline**), prove that neither step changes what is being estimated, and then train a neural-network policy with all three versions on **LunarLander** in PyTorch.
+
+The next post (matrix formalism) replaces the sampled gradients used here with *exact* ones on a small MDP.
+
+## Setup
+
+We work with episodic problems. A trajectory is $\tau = (s_0, a_0, r_0, s_1, \dots, a_{T-1}, r_{T-1}, s_T)$ with return $R(\tau)=\sum_{t=0}^{T-1} r_t$, and a stationary stochastic policy $\pi_\theta(a\mid s)$. The probability of a trajectory is
+
+$$
+p_\theta(\tau) = \mu(s_0)\prod_{t=0}^{T-1} \pi_\theta(a_t\mid s_t)\, p(s_{t+1}, r_t \mid s_t, a_t),
+$$
+
+and the objective is $J(\theta) = \mathbb{E}_{\tau\sim p_\theta}[R(\tau)]$. In the derivation we use $\gamma=1$; the experiment uses $\gamma=0.99$, see the remark on discounting below.
+
+## Step 0: the log-derivative trick
+
+Differentiating an expectation whose *distribution* depends on $\theta$ is the only non-trivial move. For any $f$,
+
+$$
+\nabla_\theta \mathbb{E}_{x\sim p_\theta}[f(x)]
+= \int \nabla_\theta p_\theta(x) f(x)\,dx
+= \int p_\theta(x)\,\nabla_\theta \log p_\theta(x)\, f(x)\,dx
+= \mathbb{E}_{x\sim p_\theta}\big[f(x)\,\nabla_\theta \log p_\theta(x)\big].
+$$
+
+For a trajectory, $\log p_\theta(\tau) = \log\mu(s_0) + \sum_t \big(\log\pi_\theta(a_t\mid s_t) + \log p(s_{t+1},r_t\mid s_t,a_t)\big)$. The initial distribution and the dynamics do not depend on $\theta$, so they vanish under $\nabla_\theta$:
+
+$$
+\nabla_\theta \log p_\theta(\tau) = \sum_{t=0}^{T-1} \nabla_\theta \log \pi_\theta(a_t\mid s_t).
+$$
+
+We never need a model of the environment, only samples from it. With $N$ sampled trajectories we get the **vanilla (REINFORCE) estimator**
+
+$$
+\hat g_{\text{vanilla}} = \frac1N\sum_{n=1}^N \Big(\sum_{t=0}^{T_n-1} \nabla_\theta \log \pi_\theta(a^{(n)}_t\mid s^{(n)}_t)\Big) R(\tau^{(n)}).
+$$
+
+It is unbiased and it is noisy. Why it is noisy, and how to fix it without changing the expectation, is the rest of the derivation.
+
+## Step 1: reward-to-go (causality)
+
+The score $\nabla_\theta\log\pi_\theta(a\mid s)$ has mean zero:
+
+::: {.callout-note title="Lemma (EGLP: expected grad-log-prob is zero)"}
+For any $s$,
+$$
+\mathbb{E}_{a\sim\pi_\theta(\cdot\mid s)}\big[\nabla_\theta\log\pi_\theta(a\mid s)\big]
+=\sum_a \nabla_\theta \pi_\theta(a\mid s) = \nabla_\theta \sum_a \pi_\theta(a\mid s) = \nabla_\theta 1 = 0 .
+$$
+:::
+
+So the score is pure noise *unless* it is multiplied by something that correlates with the action. In the vanilla estimator, the term $\nabla_\theta\log\pi_\theta(a_t\mid s_t)$ is multiplied by the **whole** return, including rewards $r_{t'}$ with $t' < t$ that were collected *before* the action $a_t$ was even chosen. Those rewards cannot depend on $a_t$. Formally, for $t'<t$ the reward $r_{t'}$ is a function of the history $h_t=(s_0,a_0,\dots,s_t)$, hence
+
+$$
+\mathbb{E}\big[r_{t'}\,\nabla_\theta\log\pi_\theta(a_t\mid s_t)\big]
+=\mathbb{E}\Big[r_{t'}\;\underbrace{\mathbb{E}\big[\nabla_\theta\log\pi_\theta(a_t\mid s_t)\,\big|\,h_t\big]}_{=0\ \text{(EGLP)}}\Big]=0 .
+$$
+
+These terms have zero mean, but they still add variance. Dropping them gives the **reward-to-go estimator**, with exactly the same expectation and smaller variance:
+
+$$
+\nabla_\theta J = \mathbb{E}\Big[\sum_{t=0}^{T-1}\nabla_\theta\log\pi_\theta(a_t\mid s_t)\,\hat G_t\Big],\qquad \hat G_t=\sum_{t'=t}^{T-1} r_{t'} .
+$$
+
+**Why does dropping them help? A back-of-the-envelope.** Suppose the scores $g_t$ are zero-mean and uncorrelated with $\mathbb{E}\|g_t\|^2=\sigma^2$, and the rewards are $r_t=1$ for $t<T$ with a fixed horizon $T$ (the weights are then deterministic). The variance of $\sum_t w_t g_t$ is $\sigma^2\sum_t w_t^2$. For the vanilla estimator every weight is $R=T$, giving $\sigma^2T^3$; for reward-to-go the weights are $T-t$, giving $\sigma^2\sum_{k=1}^{T}k^2\approx\sigma^2T^3/3$. Removing the past alone buys a factor of about $3$, and more when the return itself is random, because the vanilla weight multiplies *every* score by the *entire* random return.
+
+## Step 2: baselines
+
+The same lemma lets us subtract anything that does not depend on $a_t$. For a function $b(s_t)$,
+
+$$
+\mathbb{E}\big[\nabla_\theta\log\pi_\theta(a_t\mid s_t)\, b(s_t)\big]
+= \mathbb{E}_{s_t}\Big[b(s_t)\,\mathbb{E}_{a_t}\big[\nabla_\theta\log\pi_\theta(a_t\mid s_t)\big]\Big]=0,
+$$
+
+so $\sum_t \nabla_\theta\log\pi_\theta(a_t\mid s_t)\,(\hat G_t - b(s_t))$ is still unbiased. Which $b$ should we pick?
+
+### Why we use $b=V^\pi$
+
+1. **It removes the part of the return that is due to the state, not the action.** $\hat G_t$ is a noisy sample of $Q^\pi(s_t,a_t)$. A large share of its magnitude is the *level* of the state: a lander that is already hovering above the pad with low speed will collect a good return whatever the last engine command was. That level is exactly $V^\pi(s_t)=\mathbb{E}[\hat G_t\mid s_t]$. What remains, $\hat G_t-V^\pi(s_t)$, is a sample of the **advantage** $A^\pi(s_t,a_t)=Q^\pi(s_t,a_t)-V^\pi(s_t)$: "was this action better or worse than what the policy usually does from here?". Its conditional mean given $s_t$ is zero, so the weight is positive exactly for actions that are better than average, which is the signal we want.
+2. **It is easy to learn.** Among all functions $b(s)$, the minimiser of the squared error $\mathbb{E}\big[(\hat G_t-b(s_t))^2\big]$ is the conditional mean $V^\pi(s_t)$. So we can fit a second network by ordinary regression on the reward-to-go we collect anyway, with no additional interaction with the environment.
+3. **The same critic is reused later.** Actor-critic methods, TRPO and PPO all rely on $V^\pi$ (and on the advantage built from it).
+
+### $V^\pi$ is not the variance-optimal baseline
+
+Fix a step and write $g=\nabla_\theta\log\pi_\theta(a\mid s)$ and $\hat G=\hat G_t$. The mean of $g(\hat G-b(s))$ does not depend on $b$ (the score has mean zero), so minimising its variance means minimising $\mathbb{E}\big[\|g\|^2(\hat G-b)^2\big]$. Conditioned on $s$ this is a quadratic in $b$, and completing the square gives
+
+$$
+\mathbb{E}\big[\|g\|^2(\hat G-b)^2\mid s\big]
+=\mathbb{E}\big[\|g\|^2(\hat G-b^\star)^2\mid s\big]+\mathbb{E}\big[\|g\|^2\mid s\big](b-b^\star)^2,
+$$
+
+$$
+b^\star(s)=\frac{\mathbb{E}\big[\|g\|^2\,\hat G\mid s\big]}{\mathbb{E}\big[\|g\|^2\mid s\big]} .
+$$
+
+So the optimal baseline is the mean return in which every sample is weighted by the squared norm of its score, not the plain mean $V^\pi$. (This minimises the variance of each per-step term; the full estimator also has cross-covariances between steps.) We still use $V^\pi$, because computing $b^\star$ needs $\|g\|^2$ for every single step, i.e. per-sample gradient norms through the network, whereas $V^\pi$ needs only a regression. That is a choice of convenience, not of optimality.
+
+Two practical notes:
+
+* $b$ must not depend on $a_t$, otherwise the zero-mean argument breaks.
+* If $b$ is fitted on the very trajectories it is subtracted from, it becomes correlated with the actions and the estimator acquires a small bias. In the code below, the critic used on each iteration was fitted **only on previous batches**, which keeps the estimator unbiased.
+
+::: {.callout-warning title="A remark on discounting"}
+For the discounted objective $J_\gamma=\mathbb{E}\big[\sum_t\gamma^t r_t\big]$ the same derivation gives
+$$
+\nabla_\theta J_\gamma=\mathbb{E}\Big[\sum_t \gamma^{t}\,\nabla_\theta\log\pi_\theta(a_t\mid s_t)\,\sum_{t'\ge t}\gamma^{t'-t}r_{t'}\Big],
+$$
+with an extra factor $\gamma^t$ in front of every term. Almost all implementations drop it and use only the discounted reward-to-go, and so does the code below ($\gamma=0.99$). Strictly, this is then not the gradient of $J_\gamma$. We quantify what is lost, on a problem where the exact gradient is known, in the next post.
+:::
+
+## Experiment: LunarLander with a neural policy
+
+The code lives in two separate files shipped with this post: [`pglib.py`](pglib.py) (policy, critic, the three estimators, training loop, GIF helper) and [`train_lunar.py`](train_lunar.py) (runs everything and produces the figure and GIFs below). The core is short enough to quote.
+
+**Environment.** `LunarLander-v3`. The state is 8 numbers (position, velocity, angle, angular velocity, and two leg-contact flags), there are 4 discrete actions (do nothing, fire the left, main or right engine). The reward is shaped: it increases as the lander gets closer to the pad, slower and more upright, with a bonus for each leg that touches the ground, a small cost for firing engines, $-100$ for a crash and $+100$ for a soft landing. An episode ends on a crash, a landing, or after 1000 steps. A mean return of 200 counts as solved.
+
+**Policy.** A small MLP, $\pi_\theta(a\mid s)=\mathrm{softmax}(f_\theta(s))_a$, with two hidden layers of 64 tanh units. The gradient of $\log\pi$ comes from autograd. We never write the estimator out: we build a *surrogate loss* whose gradient is minus the estimator,
+
+$$
+\mathcal{L}(\theta)=-\frac1N\sum_{n}\sum_t w_t\,\log\pi_\theta(a_t\mid s_t),\qquad w_t\ \text{treated as a constant}.
+$$
+
+Since $\nabla_\theta\mathcal{L}=-\hat g$, a plain optimiser step (Adam) is a gradient ascent step on $J$. The three estimators differ **only** in the weight $w_t$, computed from the discounted reward-to-go $\hat G_t=\sum_{k\ge0}\gamma^kr_{t+k}$:
+
+| estimator | weight $w_t$ |
+|:--|:--|
+| `vanilla` | $\hat G_0$ (the return of the whole episode, for every step) |
+| `reward_to_go` | $\hat G_t$ |
+| `baseline` | $\hat G_t - V_\phi(s_t)$, with a second MLP $V_\phi$ trained by regression on $\hat G_t$ |
+
+In code (`pglib.py`):
+
+```python
+def weights(kind, G, V=None):
+    if kind == "vanilla":            # the return of the whole episode, for every step
+        return np.full_like(G, G[0])
+    if kind == "reward_to_go":       # only what happened after the action
+        return G
+    if kind == "baseline":           # reward-to-go minus a state-dependent baseline V(s_t)
+        return G - V
+```
+
+```python
+def policy_loss(policy, batch, kind, critic=None, gamma=0.99):
+    total = 0.0
+    for S, A, R in batch:
+        G = reward_to_go(R * REWARD_SCALE, gamma)
+        V = None
+        if kind == "baseline":
+            with torch.no_grad():                       # V is a constant for the policy gradient
+                V = critic(S).squeeze(-1).numpy()
+        w = torch.as_tensor(weights(kind, G, V), dtype=torch.float32)
+        total = total - (w * policy.dist(S).log_prob(A)).sum()
+    return total / len(batch)
+```
+
+The critic is trained by ordinary regression of $\hat G_t$ on $s_t$ for a few Adam steps **after** each policy update, so the baseline used at an iteration depends only on earlier batches. Rewards are multiplied by a fixed constant $0.01$ so that returns have a scale of order 1; this changes only the scale of the gradient, which Adam normalises anyway.
+
+**Setup.** 16 episodes per iteration, 300 iterations, Adam with learning rate $3\cdot10^{-3}$ for both networks, $\gamma=0.99$, identical for all three estimators. The results below come from **2 seeds per estimator** (my sandbox, one CPU core); reproduce them, with more seeds, using
+
+```bash
+pip install torch "gymnasium" box2d pygame pillow matplotlib
+python train_lunar.py --seeds 3 --iters 300 --workers 3      # resumable; one run = one CPU core
+python train_lunar.py --plot-only                            # re-make the figure and GIFs from saved runs
+```
+
+A single run takes roughly 3 to 10 minutes on one core in my environment (`vanilla` is the cheapest because its episodes stay short).
+
+### Learning curves
+
+![Mean undiscounted return per iteration (10-iteration moving average). Thin lines are individual seeds, thick lines their mean. The dotted line at 200 is the "solved" threshold.](results/learning_curves.png)
+
+What the curves show, for these 2 seeds:
+
+* All three start at about $-160$ (the lander crashes within a hundred steps).
+* `baseline` leaves the crashing regime first and is ahead early on, well above zero by iteration 100 in both seeds. `reward_to_go` gets there later but catches up; from roughly iteration 200 both hover around the solved threshold, and their order at the end is not resolved by two seeds.
+* `vanilla` is clearly behind. In one seed it climbs slowly to about 165 and then collapses back below zero; in the other it stays close to zero by the end.
+
+This is the ordering the derivation leads one to expect (the same expected gradient, but a less noisy one), though the experiment itself does not measure noise, only the learning that results from it. Two seeds and untuned hyperparameters are far from conclusive; see the caveats below.
+
+### What the learned policies look like
+
+Policies from the first `baseline` run at the start of training, after a third of it, and at the end. The policies are *sampled*, not greedy, and a finished episode restarts (the counters keep running).
+
+![](results/policies_progress.gif)
+
+And the final policies of the three estimators (first seed of each), side by side:
+
+![](results/policies_final.gif)
+
+## Takeaways
+
+1. The vanilla estimator multiplies each score by rewards that the action could not have influenced; those terms have zero mean and only add noise. Reward-to-go removes them **without** changing the expectation.
+2. A baseline removes the *level* of the return, the part that is due to the state rather than the action. Any $b(s_t)$ is allowed, $V^\pi$ is the convenient choice (it is the regression minimiser, and $\hat G_t-V^\pi$ is a sample of the advantage), and the variance-optimal one is the $\|g\|^2$-weighted mean return $b^\star$.
+3. Everything above is exactly the structure that PPO, GRPO and friends keep: a score-function gradient, causality, and an advantage computed with some baseline. Only the way the baseline and the advantage are estimated changes.
+4. Caveats: one environment, a small network, two seeds, no per-estimator tuning. RL curves are noisy, and the ordering of the estimators is the typical outcome that the derivation motivates, not a guarantee for every problem. Run more seeds before trusting any ranking, in particular between `reward_to_go` and `baseline`.
+
+## What's next
+
+Here all gradients were estimated from samples. In a *finite* MDP the exact policy gradient is a linear-algebra object: it only needs $(I-\gamma P^\pi)^{-1}$. In the next post we build the matrix formalism and use it to compute exact values, exact gradients and exact convergence rates, and to quantify what the dropped $\gamma^t$ factor costs.

@@ -1,0 +1,23 @@
+---
+title: "The Evolution of Policy Gradient Methods"
+page-layout: full
+date: 2026-11-25
+categories: [rl, math, policy-gradient]
+description: "An interactive map of policy optimization objectives, from PPO and GRPO to their many variants."
+draft: false
+format:
+  html:
+    code-fold: true
+    html-math-method: mathjax
+    toc: true
+execute:
+  freeze: auto
+  warning: false
+---
+After reading [Nathan Lambert's talk on post-training](https://natolambert.com/slides/2026/cornell-post-training/talk#9) and the [excellent Policy Optimization post](https://ydnyshhh.github.io/posts/policy_optimization/#6-cispo-clipped-is-weight-policy-optimization), I decided to put together a note on the current landscape of policy gradient methods and how they have evolved.
+
+The goal is to map out the mathematical connections between these methods: which ideas they share, how their objectives differ, and how individual modifications lead to new variants.
+
+```{=html}
+{{< include policy_formula_graph.html >}}
+```

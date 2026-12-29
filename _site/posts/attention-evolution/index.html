@@ -272,8 +272,7 @@ const RAW = [
 ["gemma3","Gemma 3",2025.2,7,"2503.19786","local O(n·w) + global O(n²)","Five local sliding-window layers for each global layer to shrink the KV cache.","Gemma 3"],
 ["m1","MiniMax-M1",2025.45,7,"2506.13585","mostly O(n)","456B MoE (46B active) reasoning model with hybrid lightning attention.","MiniMax-M1"],
 ["qwen3next","Qwen3-Next",2025.7,7,"https://qwen.ai/blog?id=4074cca80393150c248e508aa62983f9cb7d27cd","mostly O(n)","3:1 mix of Gated DeltaNet and gated attention over 48 layers; 262k native context.","Qwen3-Next"],
-["kimi","Kimi Linear",2025.8,7,"2510.26692","mostly O(n)","Kimi Delta Attention (channel-wise gate, refined Gated DeltaNet) with MLA global layers at 3:1; 75% smaller KV cache and up to 6× decoding throughput reported.","Kimi Linear"],
-["m2","MiniMax-M2",2025.85,7,"https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model","O(n²)","The plot twist: a 230B model that went back to full attention. The team said linear attention was tricky in production, with weaker reasoning and multi-turn accuracy.","MiniMax-M2"]
+["kimi","Kimi Linear",2025.8,7,"2510.26692","mostly O(n)","Kimi Delta Attention (channel-wise gate, refined Gated DeltaNet) with MLA global layers at 3:1; 75% smaller KV cache and up to 6× decoding throughput reported.","Kimi Linear"]
 ];
 
 const EDGES = [
@@ -288,7 +287,7 @@ const EDGES = [
 ["lintrans","mamba2"],["lintrans","lightning"],["lintrans","xlstm"],
 ["lintrans","fwp"],["fwp","deltanet"],["fwp","ttt"],["ttt","titans"],["deltanet","gdn"],["gla","gdn"],["mamba2","gdn"],
 ["deltanet","deltaproduct"],["deltanet","rwkv7"],["rwkv","rwkv7"],
-["lightning","minimax01"],["minimax01","m1"],["m1","m2"],["gdn","qwen3next"],["gated","qwen3next"],["gdn","kimi"],["mla","kimi"],
+["lightning","minimax01"],["minimax01","m1"],["gdn","qwen3next"],["gated","qwen3next"],["gdn","kimi"],["mla","kimi"],
 ["mamba","jamba"],["transformer","jamba"],["mamba","samba"],["swa","samba"],["swa","gemma3"],["transformer","gemma3"]
 ];
 // DATA-END
@@ -598,7 +597,7 @@ search.addEventListener("input", () => { query = search.value.trim().toLowerCase
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/your-website-url\.example\.com");
+        var filterRegex = new RegExp("https:\/\/jakobden\.github\.io\/stochastic_parrot");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

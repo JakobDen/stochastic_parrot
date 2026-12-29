@@ -1,0 +1,467 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+
+<style>
+
+#pf-wrap { width: 100%; border: 0.5px solid #e0e0e0; border-radius: 12px; overflow: hidden; background: #fff; }
+
+#pf-g { width: 100%; height: auto; display: block; }
+
+#pf-g .n { cursor: pointer; }
+
+#pf-g .e { cursor: pointer; }
+
+#pf-g .el { font-size: 10px; fill: #666; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }
+
+#pf-p { border-top: 0.5px solid #e0e0e0; padding: 14px 18px 18px; font-size: 14px; color: #1a1a1a; }
+
+#pf-p .ph { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+
+#pf-p .ph b { font-size: 17px; font-weight: 500; }
+
+#pf-p .ph .y { color: #888; font-size: 12px; }
+
+#pf-p a.pl { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: #E3F4EE; color: #2F826C; text-decoration: none; }
+
+#pf-p .sec { font-size: 12px; color: #888; margin: 14px 0 6px; }
+
+#pf-p .ch { border-left: 2px solid #8CD3BD; padding: 2px 0 2px 12px; margin-bottom: 10px; }
+
+#pf-p .ch .t { font-size: 13px; color: #444; line-height: 1.5; }
+
+#pf-p .ch .t b { font-weight: 500; color: #2F826C; }
+
+#pf-p .fm { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+#pf-p .fm .katex-display { margin: 0.5em 0; text-align: left; }
+
+#pf-p .fm .katex-display > .katex { text-align: left; }
+
+#pf-p .fc { font-size: 12px; color: #777; margin-top: 10px; }
+
+#pf-p .chips button { font: inherit; font-size: 12px; border: 0.5px solid #ccc; background: #fff; border-radius: 6px; padding: 2px 9px; margin: 0 6px 4px 0; cursor: pointer; }
+
+#pf-lg { display: flex; gap: 16px; padding: 10px 16px; font-size: 12px; color: #666; border-top: 0.5px solid #e0e0e0; flex-wrap: wrap; }
+
+.pf-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; }
+
+</style>
+
+
+
+<div id="pf-wrap">
+
+  <svg id="pf-g" viewBox="0 0 1000 710"></svg>
+
+  <div id="pf-p"></div>
+
+  <div id="pf-lg"></div>
+
+</div>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+
+<script>
+
+(function () {
+
+const M = {
+
+  "\\pt": "\\pi_\\theta",
+
+  "\\po": "\\pi_{\\theta_{\\mathrm{old}}}",
+
+  "\\pd": "\\pi_{\\phi_d}",
+
+  "\\E": "\\mathbb{E}",
+
+  "\\EG": "\\mathbb{E}_{q\\sim\\mathcal D,\\,\\{o_i\\}_{i=1}^G\\sim\\po(\\cdot\\mid q)}",
+
+  "\\EQ": "\\mathbb{E}_{(q,a)\\sim\\mathcal D,\\,\\{o_i\\}_{i=1}^G\\sim\\po(\\cdot\\mid q)}",
+
+  "\\rit": "r_{i,t}(\\theta)",
+
+  "\\rat": "\\frac{\\pt(o_{i,t}\\mid q,o_{i,<t})}{\\po(o_{i,t}\\mid q,o_{i,<t})}",
+
+  "\\lp": "\\log\\pt(o_{i,t}\\mid q,o_{i,<t})"
+
+};
+
+const R = String.raw;
+
+const C = {
+
+  base: ["#DDDAF7", "#7F78CC", "Base"],
+
+  core: ["#BDE7D9", "#3F9C84", "Critic-free baseline"],
+
+  bias: ["#F8E4BC", "#C99A3E", "Normalization / bias"],
+
+  unit: ["#CDE2F6", "#5E92C9", "Ratio level (token → sequence)"],
+
+  gate: ["#F8D5C8", "#D3836A", "Clip / gate"],
+
+  agg:  ["#F2D3E4", "#B96F98", "Aggregation / MoE"],
+
+  mism: ["#CDE8EE", "#4F9AAD", "Train/infer mismatch"],
+
+  dist: ["#D8EBC6", "#80A857", "Distillation"]
+
+};
+
+const A = u => "https://arxiv.org/abs/" + u;
+
+
+
+// id, label, year, cat, x, y, links, formulas [caption, tex]
+
+const N = [
+
+["ppo","PPO","2017","base",240,300,[["PPO",A("1707.06347")]],[
+
+ ["Importance ratio", R`r_t(\theta)=\frac{\pt(a_t\mid s_t)}{\po(a_t\mid s_t)}`],
+
+ ["Clipped surrogate", R`L^{\mathrm{CLIP}}(\theta)=\E_t\Big[\min\big(r_t\hat A_t,\ \mathrm{clip}(r_t,1-\epsilon,1+\epsilon)\hat A_t\big)\Big]`],
+
+ ["Full loss: policy + value + entropy", R`\mathcal L(\theta,\Phi)=-L^{\mathrm{CLIP}}(\theta)+c_v\,\E_t\big[(V_\Phi(s_t)-\hat V_t)^2\big]-c_e\,\E_t\big[H(\pt(\cdot\mid s_t))\big]`],
+
+ ["KL penalty to the reference model", R`\E_t\big[\beta\,D_{\mathrm{KL}}\big(\pt(\cdot\mid s_t)\,\|\,\pi_{\mathrm{ref}}(\cdot\mid s_t)\big)\big]`]]],
+
+["grpo","GRPO","2024","core",430,300,[["DeepSeekMath",A("2402.03300")],["DeepSeek-R1",A("2501.12948")]],[
+
+ ["Token-level clipped objective with per-token reference KL", R`\mathcal J_{\mathrm{GRPO}}(\theta)=\EG\Big[\frac1G\sum_{i=1}^G\frac1{|o_i|}\sum_{t=1}^{|o_i|}\Big(\min\big(w_{i,t}A_i,\ \mathrm{clip}(w_{i,t},1-\epsilon,1+\epsilon)A_i\big)-\beta D_{\mathrm{KL}}\big(\pt(\cdot\mid q,o_{i,<t})\,\|\,\pi_{\mathrm{ref}}(\cdot\mid q,o_{i,<t})\big)\Big)\Big]`],
+
+ ["Group advantage", R`A_i=\frac{R_i-\mathrm{mean}(\{R_1,\dots,R_G\})}{\mathrm{std}(\{R_1,\dots,R_G\})}`],
+
+ ["Token-level importance weight", R`w_{i,t}(\theta)=\rat`]]],
+
+["drgrpo","Dr. GRPO","2025","bias",650,50,[["Understanding R1-Zero-Like Training",A("2503.20783")]],[
+
+ ["Objective with fixed-length normalization (L = max completion length)", R`\frac1{G L}\sum_{i=1}^G\sum_{t=1}^{|o_i|}\min\big(w_{i,t}A_i,\ \mathrm{clip}(w_{i,t},1-\epsilon,1+\epsilon)A_i\big)`],
+
+ ["Advantage without std", R`\hat A_{i,t}=R(q,o_i)-\mathrm{mean}\big(\{R(q,o_1),\dots,R(q,o_G)\}\big)`]]],
+
+["gspo","GSPO","2025","unit",650,140,[["Group Sequence Policy Optimization",A("2507.18071")]],[
+
+ ["Objective", R`\mathcal J_{\mathrm{GSPO}}(\theta)=\mathbb{E}_{x\sim\mathcal D,\,\{y_i\}_{i=1}^G\sim\po(\cdot\mid x)}\Big[\frac1G\sum_{i=1}^G\min\big(s_i\hat A_i,\ \mathrm{clip}(s_i,1-\epsilon,1+\epsilon)\hat A_i\big)\Big]`],
+
+ ["Sequence-level ratio (geometric mean)", R`s_i(\theta)=\Big(\frac{\pt(y_i\mid x)}{\po(y_i\mid x)}\Big)^{1/|y_i|}=\exp\Big(\frac1{|y_i|}\sum_{t=1}^{|y_i|}\log\frac{\pt(y_{i,t}\mid x,y_{i,<t})}{\po(y_{i,t}\mid x,y_{i,<t})}\Big)`],
+
+ ["GSPO gradient (unclipped objective)", R`\nabla_\theta\mathcal J_{\mathrm{GSPO}}=\E\Big[\frac1G\sum_{i=1}^G s_i\hat A_i\cdot\frac1{|y_i|}\sum_{t=1}^{|y_i|}\nabla_\theta\log\pt(y_{i,t}\mid x,y_{i,<t})\Big]`],
+
+ ["GRPO gradient (unclipped; for comparison)", R`\nabla_\theta\mathcal J_{\mathrm{GRPO}}=\E\Big[\frac1G\sum_{i=1}^G\hat A_i\cdot\frac1{|y_i|}\sum_{t=1}^{|y_i|}\frac{\pt(y_{i,t}\mid x,y_{i,<t})}{\po(y_{i,t}\mid x,y_{i,<t})}\nabla_\theta\log\pt(y_{i,t}\mid x,y_{i,<t})\Big]`]]],
+
+["dapo","DAPO","2025","gate",650,290,[["DAPO",A("2503.14476")]],[
+
+ ["Objective", R`\mathcal J_{\mathrm{DAPO}}(\theta)=\EQ\Big[\frac1{\sum_{i}|o_i|}\sum_{i=1}^G\sum_{t=1}^{|o_i|}\min\big(\rit\hat A_{i,t},\ \mathrm{clip}(\rit,1-\epsilon_{\mathrm{low}},1+\epsilon_{\mathrm{high}})\hat A_{i,t}\big)\Big]`],
+
+ ["Dynamic sampling (constraint)", R`\text{s.t.}\quad 0<\big|\{o_i\mid o_i\text{ is equivalent to }a\}\big|<G`],
+
+ ["Ratio and advantage", R`\rit=\rat,\qquad\hat A_{i,t}=\frac{R_i-\mathrm{mean}(\{R_i\}_{i=1}^G)}{\mathrm{std}(\{R_i\}_{i=1}^G)}`],
+
+ ["Soft overlong punishment", R`R_{\mathrm{length}}(y)=\begin{cases}0,&|y|\le L_{\max}-L_{\mathrm{cache}}\\\\[2pt]\dfrac{(L_{\max}-L_{\mathrm{cache}})-|y|}{L_{\mathrm{cache}}},&L_{\max}-L_{\mathrm{cache}}<|y|\le L_{\max}\\\\[2pt]-1,&L_{\max}<|y|\end{cases}`],
+
+ ["Total reward", R`R(y)=R_{\mathrm{task}}(y)+R_{\mathrm{length}}(y)`]]],
+
+["gmpo","GMPO","2025","agg",650,385,[["Geometric-Mean Policy Optimization",A("2507.20673")]],[
+
+ ["Objective without clipping", R`\mathcal J^*_{\mathrm{GMPO}}=\mathbb{E}_{q\sim\mathcal Q,\,\{o_i\}\sim\po(\cdot\mid q)}\Big[\frac1G\sum_{i=1}^G\Big(\prod_{t=1}^{|o_i|}\big|\rho_{i,t}(\theta)\hat A_i\big|\Big)^{1/|o_i|}\cdot\mathrm{sgn}(\hat A_i)\Big]`],
+
+ ["Step 1: token-level clipping", R`\rho_{i,t}(\theta)=\rat,\qquad\mathcal C_{i,t}=\min\big[\rho_{i,t}\hat A_i,\ \mathrm{clip}(\rho_{i,t},\epsilon_{\mathrm{low}},\epsilon_{\mathrm{high}})\hat A_i\big]`],
+
+ ["Steps 2–3: geometric mean and final objective", R`\mathrm{Score}_i=\Big(\prod_{t=1}^{|o_i|}|\mathcal C_{i,t}|\Big)^{1/|o_i|}\cdot\mathrm{sgn}(\hat A_i),\qquad\mathcal J_{\mathrm{GMPO}}=\frac1G\sum_{i=1}^G\mathrm{Score}_i`],
+
+ ["AM–GM bound (per response; ratios are nonnegative)", R`\Big(\prod_{t=1}^{T}\rho_{i,t}\Big)^{1/T}\le\frac1T\sum_{t=1}^{T}\rho_{i,t}`],
+
+ ["GRPO gradient (unclipped; token-level ratios)", R`\nabla_\theta\mathcal J^*_{\mathrm{GRPO}}=\frac1G\sum_{i=1}^G\frac{\hat A_i}{|o_i|}\sum_{t=1}^{|o_i|}\rho_{i,t}(\theta)\nabla_\theta\log\pt(o_{i,t}\mid q,o_{i,<t})`],
+
+ ["GMPO gradient (unclipped; geometric-mean ratio)", R`\nabla_\theta\mathcal J^*_{\mathrm{GMPO}}=\frac1G\sum_{i=1}^G\frac{\hat A_i}{|o_i|}\Big(\prod_{k=1}^{|o_i|}\rho_{i,k}(\theta)\Big)^{1/|o_i|}\sum_{t=1}^{|o_i|}\nabla_\theta\log\pt(o_{i,t}\mid q,o_{i,<t})`]]],
+
+["mopd","MOPD","2026","dist",650,650,[["MOPD (Xiaomi)",A("2606.30406")],["MiMo-V2-Flash",A("2601.02780")]],[
+
+ ["Per-token reverse KL to the routed teacher  [π(v) := π(v ∣ x, y_{<t}); teacher φ_d is chosen by the prompt's domain d]", R`\mathcal L_{\text{rev-KL}}=\mathbb{E}_{x,\,y\sim\pt}\Big[\frac1{|y|}\sum_t\sum_v\pt(v)\log\frac{\pt(v)}{\pd(v)}\Big]`],
+
+ ["Policy-gradient form of its gradient", R`\nabla_\theta\mathcal L=-\mathbb{E}_{x,y}\Big[\frac1{|y|}\sum_t\log\frac{\pd(y_t)}{\pt(y_t)}\,\nabla_\theta\log\pt(y_t)\Big]`],
+
+ ["Distillation advantage (teacher − student log-prob)", R`\hat A_{\mathrm{MOPD},t}=\mathrm{sg}\big[\log\pd(y_t)-\log\pt(y_t)\big]`],
+
+ ["Clipped advantage and final loss", R`\hat A^{\mathrm{clip}}_{\mathrm{MOPD},t}=\mathrm{clip}\big(\hat A_{\mathrm{MOPD},t},-A_{\max},+A_{\max}\big),\qquad\mathcal L^{\mathrm{PG}}_{\mathrm{MOPD}}(\theta)=-\mathbb{E}_{x,y}\Big[\frac1{|y|}\sum_t\hat A^{\mathrm{clip}}_{\mathrm{MOPD},t}\log\pt(y_t)\Big]`],
+
+ ["Top-k variant (with bias-correcting terms)", R`\mathcal T^d_t=\mathrm{TopK}_k\big(\pd(\cdot\mid x,y_{<t})\big),\quad\mathcal L^{\mathrm{TopK}}_{\mathrm{MOPD}}(\theta)=\mathbb{E}_{x,y}\Big[\frac1{|y|}\sum_t\sum_{v\in\mathcal T^d_t}\Big(\pt(v)\log\frac{\pt(v)}{\pd(v)}-\pt(v)+\pd(v)\Big)\Big]`]]],
+
+["gspotok","GSPO-token","2025","unit",890,40,[["Group Sequence Policy Optimization",A("2507.18071")]],[
+
+ ["Objective with token-level advantages", R`\mathcal J_{\mathrm{GSPO\text{-}token}}(\theta)=\mathbb{E}\Big[\frac1G\sum_{i=1}^G\frac1{|y_i|}\sum_{t=1}^{|y_i|}\min\big(s_{i,t}\hat A_{i,t},\ \mathrm{clip}(s_{i,t},1-\epsilon,1+\epsilon)\hat A_{i,t}\big)\Big]`],
+
+ ["Stop-gradient construction", R`s_{i,t}(\theta)=\mathrm{sg}[s_i(\theta)]\cdot\frac{s_i(\theta)}{\mathrm{sg}[s_i(\theta)]}`]]],
+
+["sapo","SAPO","2025","gate",890,180,[["Soft Adaptive Policy Optimization",A("2511.20347")]],[
+
+ ["Objective with a gate", R`\mathcal J(\theta)=\mathbb{E}_{q\sim\mathcal D,\,\{y_i\}_{i=1}^G\sim\po(\cdot\mid q)}\Big[\frac1G\sum_{i=1}^G\frac1{|y_i|}\sum_{t=1}^{|y_i|}f_{i,t}\big(r_{i,t}(\theta)\big)\hat A_{i,t}\Big]`],
+
+ ["Soft gate with temperature", R`f_{i,t}(x)=\frac4{\tau_{i,t}}\,\sigma\big(\tau_{i,t}(x-1)\big),\qquad\tau_{i,t}=\begin{cases}\tau_{\mathrm{pos}},&\hat A_{i,t}>0\\\\\tau_{\mathrm{neg}},&\text{otherwise}\end{cases},\quad\tau_{\mathrm{neg}}>\tau_{\mathrm{pos}}`],
+
+ ["Gradient and trust kernel", R`\nabla_\theta\mathcal J=\E\Big[\frac1G\sum_i\frac1{|y_i|}\sum_t w_{i,t}\,r_{i,t}\,\nabla_\theta\log\pt(y_{i,t}\mid q,y_{i,<t})\hat A_{i,t}\Big],\quad w_{i,t}=4p(1-p)=\mathrm{sech}^2\\!\Big(\frac{\tau_{i,t}}2(r_{i,t}-1)\Big),\ p=\sigma\big(\tau_{i,t}(r_{i,t}-1)\big)`],
+
+ ["Gradient of log-softmax w.r.t. a logit", R`\frac{\partial\log\pt(y_t)}{\partial z_v}=\mathbf 1[v=y_t]-\pt(v)`],
+
+ ["GRPO and GSPO gates in one form", R`f^{\mathrm{GRPO}}_{i,t}=\begin{cases}\min(r_{i,t},1+\epsilon),&\hat A_i>0\\\\\max(r_{i,t},1-\epsilon),&\hat A_i\le0\end{cases}\qquad f^{\mathrm{GSPO}}_{i,t}=\text{same, with }s_i(\theta)\text{ in place of }r_{i,t}`]]],
+
+["cispo","CISPO","2025","gate",890,290,[["MiniMax-M1",A("2506.13585")]],[
+
+ ["REINFORCE with an IS weight (stop-gradient)", R`\mathcal J_{\mathrm{REINFORCE}}(\theta)=\EQ\Big[\frac1{\sum_j|o_j|}\sum_{i=1}^G\sum_{t=1}^{|o_i|}\mathrm{sg}(r_{i,t})\hat A_{i,t}\log\pt(o_{i,t}\mid q,o_{i,<t})\Big]`],
+
+ ["CISPO objective", R`\mathcal J_{\mathrm{CISPO}}(\theta)=\EQ\Big[\frac1{\sum_i|o_i|}\sum_{i=1}^G\sum_{t=1}^{|o_i|}\mathrm{sg}(\hat r_{i,t}(\theta))\hat A_{i,t}\log\pt(o_{i,t}\mid q,o_{i,<t})\Big]`],
+
+ ["Clipped IS weight", R`\hat r_{i,t}(\theta)=\mathrm{clip}\big(\rit,\ 1-\epsilon^{\mathrm{IS}}_{\mathrm{low}},\ 1+\epsilon^{\mathrm{IS}}_{\mathrm{high}}\big)`],
+
+ ["Unified objective with mask M", R`\mathcal J_{\mathrm{unify}}(\theta)=\EQ\Big[\frac1{\sum_i|o_i|}\sum_{i,t}\mathrm{sg}\big(\hat r_{i,t}\big)\hat A_{i,t}\,\lp\,M_{i,t}\Big]`],
+
+ ["PPO-clip mask", R`M_{i,t}=\begin{cases}0,&\hat A_{i,t}>0\ \text{and}\ \rit>1+\epsilon_{\mathrm{high}}\\ 0,&\hat A_{i,t}<0\ \text{and}\ \rit<1-\epsilon_{\mathrm{low}}\\ 1,&\text{otherwise}\end{cases}`]]],
+
+["rspo","RSPO","2025","agg",890,470,[["Towards Stable and Effective RL for MoEs","https://www.alphaxiv.org/abs/2510.23027"]],[
+
+ ["MoE: token distribution as a mixture of experts", R`\pt(o_t\mid h_t)=\sum_{e\in\mathcal E}r_\phi(e\mid h_t)\,\pi_{\theta,e}(o_t\mid h_t)`],
+
+ ["Objective", R`\mathcal J_{\mathrm{RSPO}}(\pi_\theta)=\mathbb{E}_{x\sim\mathcal Q,\,\{o_i\}\sim\pi_{\mathrm{old}}}\Big[\frac1G\sum_{i=1}^G\mathrm{Score}_i\cdot\hat A_i\Big]`],
+
+ ["Sequence score", R`\mathrm{Score}_i=\Big[\prod_{t=1}^{|o_i|}\big(\mathcal W_{i,t}\cdot\gamma_{i,t}\big)\Big]^{\mathrm{sgn}(\hat A_i)/|o_i|}`],
+
+ ["Token-level clipping", R`\mathcal W_{i,t}=\min\Big[w_{i,t}(\theta)^{\mathrm{sgn}(\hat A_i)},\ \mathrm{clip}\big(w_{i,t}(\theta)^{\mathrm{sgn}(\hat A_i)},\varepsilon_1,\varepsilon_2\big)\Big]`],
+
+ ["Router-shift weight (sg, γ ≥ γ_min)", R`\gamma_{i,t}=\exp\Big(-\frac1L\sum_{\ell=1}^L\frac1K\sum_{k=1}^K\Big|\log r^{(\ell)}_\phi\big(e^{(\ell,k)}_{i,t}\mid x,y_{i,<t}\big)-\log r^{(\ell)}_{\phi_{\mathrm{old}}}\big(e^{(\ell,k)}_{i,t}\mid x,y_{i,<t}\big)\Big|\Big)`]]],
+
+["trpo","TRPO","2015","base",65,300,[["TRPO",A("1502.05477")]],[
+
+ ["Surrogate objective", R`L_{\theta_{\mathrm{old}}}(\theta)=\mathbb{E}_{s\sim\rho_{\theta_{\mathrm{old}}},\,a\sim\po}\Big[\frac{\pt(a\mid s)}{\po(a\mid s)}\,A_{\theta_{\mathrm{old}}}(s,a)\Big]`],
+
+ ["Trust-region problem (average-KL constraint)", R`\max_\theta\ L_{\theta_{\mathrm{old}}}(\theta)\quad\text{s.t.}\quad\mathbb{E}_{s}\Big[D_{\mathrm{KL}}\big(\po(\cdot\mid s)\,\|\,\pt(\cdot\mid s)\big)\Big]\le\delta`]]],
+
+["rloo","RLOO","2024","core",430,520,[["Back to Basics (RLOO)",A("2402.14740")]],[
+
+ ["RLOO gradient estimator (k i.i.d. samples per prompt)", R`\mathcal J_{\mathrm{RLOO}}=\frac1k\sum_{i=1}^k\Big[R(y_{(i)},x)-\frac1{k-1}\sum_{j\ne i}R(y_{(j)},x)\Big]\nabla\log\pt(y_{(i)}\mid x),\qquad y_{(1)},\dots,y_{(k)}\overset{\mathrm{iid}}{\sim}\pt(\cdot\mid x)`]]],
+
+["opd","OPD (MiniLLM)","2023","dist",430,650,[["MiniLLM",A("2306.08543")],["On-policy distillation (GKD)",A("2306.13649")]],[
+
+ ["Per-token reverse KL to one teacher on the student's own samples", R`\mathcal L_{\text{rev-KL}}=\mathbb{E}_{x,\,y\sim\pt}\Big[\frac1{|y|}\sum_t\sum_v\pt(v)\log\frac{\pt(v)}{\pi_T(v)}\Big]`]]],
+
+["tis","TIS / MIS","2025","mism",650,475,[["Beyond Precision (TIS/MIS definitions)",A("2602.01826")]],[
+
+ ["Importance-sampled gradient  [π_θ: training engine, μ_θ: rollout engine]", R`\nabla_\theta\mathcal J_{\mathrm{is}}=\mathbb{E}_{x,\,y\sim\mu_\theta}\big[\rho\,\nabla_\theta\log\pi_\theta(y\mid x)\,R(x,y)\big],\qquad\rho=\frac{\pi_\theta(y\mid x)}{\mu_\theta(y\mid x)}`],
+
+ ["Truncated IS (TIS)", R`\nabla_\theta\mathcal J_{\mathrm{tis}}=\E\big[\min(\rho,C)\,\nabla_\theta\log\pi_\theta(y\mid x)\,R(x,y)\big]`],
+
+ ["Masked IS (MIS)", R`\nabla_\theta\mathcal J_{\mathrm{mis}}=\E\big[\rho\cdot\mathbb I(\rho\le C)\,\nabla_\theta\log\pi_\theta(y\mid x)\,R(x,y)\big]`]]],
+
+["icepop","IcePop","2025","mism",650,565,[["Ring-1T (IcePop)",A("2510.18855")]],[
+
+ ["Train/infer probability ratio of a token", R`k_{i,t}=\frac{\pi_{\mathrm{train}}(y_{i,t}\mid x,y_{i,<t})}{\pi_{\mathrm{infer}}(y_{i,t}\mid x,y_{i,<t})}`],
+
+ ["Double-sided mask (bounds as reported: α = 0.5, β = 5)", R`\mathcal M(k)=\begin{cases}k,&\alpha\le k\le\beta\\ 0,&\text{otherwise}\end{cases}`],
+
+ ["Masked GRPO-style token objective", R`\mathcal U_{\mathrm{IcePop}}=\frac1G\sum_{i=1}^G\frac1{|o_i|}\sum_{t=1}^{|o_i|}\mathcal M(k_{i,t})\min\big(r_{i,t}(\theta)\hat A_i,\ \mathrm{clip}(r_{i,t}(\theta),1-\epsilon_{\mathrm{low}},1+\epsilon_{\mathrm{high}})\hat A_i\big)`]]],
+
+["gppo","GPPO","2025","gate",890,380,[["Klear-Reasoner (GPPO)",A("2508.07629")]],[
+
+ ["Objective", R`\mathcal L^{\mathrm{GPPO}}(\theta)=\E_{x\sim\mathcal D}\Big[\frac1{\sum_jT_j}\sum_{j=1}^{M}\sum_{t=1}^{T_j}\min\Big(\delta\tilde A^{(j)},\ \mathrm{clip}\Big(\delta,\frac{1-\epsilon_l}{\mathrm{sg}(\delta)}\delta,\frac{1+\epsilon_h}{\mathrm{sg}(\delta)}\delta\Big)\tilde A^{(j)}\Big)\Big]`],
+
+ ["Its gradient: clipped tokens keep a bounded weight", R`\nabla_\theta\mathcal L^{\mathrm{GPPO}}=\E\Big[\frac1{\sum_jT_j}\sum_{j,t}\mathcal F_{j,t}(\theta)\,\phi_\theta(a_{j,t},s_{j,t})\,\tilde A^{(j)}\Big],\quad\mathcal F_{j,t}=\begin{cases}1-\epsilon_l,&\delta<1-\epsilon_l\ \text{and}\ \tilde A^{(j)}<0\\ 1+\epsilon_h,&\delta>1+\epsilon_h\ \text{and}\ \tilde A^{(j)}>0\\\\\delta,&\text{otherwise}\end{cases}`]]]
+
+];
+
+
+
+// from, to, short label, description, delta tex
+
+const E = [
+
+["ppo","grpo","−critic, group A","The critic V_Φ and GAE are removed: the baseline is the mean reward over a group of G answers to the same prompt. The KL term moves from the reward into the loss.",R`A_t^{\mathrm{GAE}}(V_\Phi)\ \longrightarrow\ A_i=\frac{R_i-\mathrm{mean}(R)}{\mathrm{std}(R)}`],
+
+["grpo","drgrpo","−1/|o|, −std","Replaces per-response averaging with a fixed 1/L factor (L is typically the maximum completion length), and removes division by the group reward standard deviation.",R`\frac1{|o_i|}\to\frac1L,\qquad\frac{R-\mathrm{mean}(R)}{\mathrm{std}(R)}\to R-\mathrm{mean}(R)`],
+
+["grpo","gspo","token → seq ratio","The token-level weight is replaced by a sequence-level ratio; clipping happens per response.",R`w_{i,t}=\frac{\pt(o_{i,t}\mid\cdot)}{\po(o_{i,t}\mid\cdot)}\ \longrightarrow\ s_i=\Big(\frac{\pt(y_i\mid x)}{\po(y_i\mid x)}\Big)^{1/|y_i|}`],
+
+["gspo","gspotok","per-token A","Allows token-level advantages. Numerically s_{i,t}=s_i, but the stop-gradient keeps the gradient sequence-level.",R`s_i\ \longrightarrow\ s_{i,t}=\mathrm{sg}[s_i]\frac{s_i}{\mathrm{sg}[s_i]},\qquad\hat A_i\to\hat A_{i,t}`],
+
+["grpo","dapo","ε_low/ε_high, Σ|o|","Asymmetric clip (Clip-Higher), normalization by Σ|o_i| (token-level loss), dynamic sampling and overlong shaping; the KL term is dropped.",R`\mathrm{clip}(r,1-\epsilon,1+\epsilon)\to\mathrm{clip}(r,1-\epsilon_{\mathrm{low}},1+\epsilon_{\mathrm{high}}),\quad\frac1G\sum_i\frac1{|o_i|}\to\frac1{\sum_i|o_i|}`],
+
+["dapo","cispo","clip the IS weight","The IS weight itself is clipped (under stop-gradient) instead of the update: a token is not dropped, its weight just saturates. The base form is REINFORCE.",R`\min\big(r\hat A,\mathrm{clip}(r)\hat A\big)\ \longrightarrow\ \mathrm{sg}\big(\mathrm{clip}(r)\big)\,\hat A\,\log\pt`],
+
+["grpo","gmpo","arith → geo mean","The arithmetic mean over tokens is replaced by a geometric mean (robust to outlier ratios ρ); sgn(Â) is added.",R`\frac1{|o_i|}\sum_t(\cdot)\ \longrightarrow\ \Big(\prod_t(\cdot)\Big)^{1/|o_i|}\mathrm{sgn}(\hat A_i)`],
+
+["gmpo","rspo","+router γ","For MoE: the token-clipped geometric mean gets a factor γ_{i,t}, a penalty for router drift between the old and current policy.",R`\prod_t\mathcal C_{i,t}\ \longrightarrow\ \prod_t\mathcal W_{i,t}\cdot\gamma_{i,t}`],
+
+["grpo","sapo","hard clip → soft gate","The hard clip of the token ratio is replaced by a smooth sigmoid gate with a temperature; the gate decays faster for Â<0.",R`\mathrm{clip}(r,1\pm\epsilon)\ \longrightarrow\ \frac4\tau\,\sigma\big(\tau(r-1)\big)`],
+
+["gspo","sapo","soft, token-adaptive","Keeps the idea of coherence with the sequence-level reward, but the gate is continuous and token-adaptive: an outlier token is damped on its own instead of suppressing the whole response.",R`\text{hard clip of }s_i\ \longrightarrow\ \frac4\tau\,\sigma\big(\tau(r_{i,t}-1)\big)`],
+
+["grpo","mopd","teacher log-ratio","Only the advantage changes: the group-normalized outcome reward is replaced by a dense token-level teacher–student log-ratio (reverse KL), computed on the student's own rollouts with each prompt routed to its domain teacher. No group sampling (N=1); the advantage, not the ratio, is clipped to ±A_max.",R`A_i=\frac{R_i-\mathrm{mean}(R)}{\mathrm{std}(R)}\ \longrightarrow\ \hat A_t=\mathrm{sg}\big[\log\pd(y_t)-\log\pt(y_t)\big]`],
+
+["trpo","ppo","KL → clip","The hard KL trust-region constraint is replaced by clipping the importance ratio inside the objective, so plain first-order optimization can be used.",R`\max L(\theta)\ \text{s.t.}\ \overline D_{\mathrm{KL}}\le\delta\ \longrightarrow\ \min\big(r\hat A,\ \mathrm{clip}(r,1-\epsilon,1+\epsilon)\hat A\big)`],
+
+["ppo","rloo","−critic, leave-one-out","Drops the value model and the clipped surrogate: plain REINFORCE on the whole-sequence reward, where each sample's baseline is the mean reward of the other k−1 samples for the same prompt.",R`A_t^{\mathrm{GAE}}(V_\Phi)\ \longrightarrow\ R_i-\frac1{k-1}\sum_{j\ne i}R_j`],
+
+["dapo","gppo","sg-clip, keep grads","Clipped tokens are no longer dropped: the clip bounds are divided by sg(δ), so the forward value is unchanged, but gradients from tokens outside the band stay in the graph, bounded by 1−ε_l and 1+ε_h.",R`\mathrm{clip}(\delta,1-\epsilon_l,1+\epsilon_h)\ \longrightarrow\ \mathrm{clip}\Big(\delta,\tfrac{1-\epsilon_l}{\mathrm{sg}(\delta)}\delta,\tfrac{1+\epsilon_h}{\mathrm{sg}(\delta)}\delta\Big)`],
+
+["grpo","tis","×min(ρ, C)","Corrects the mismatch between the rollout engine and the training engine: the policy gradient is weighted by the truncated ratio min(ρ, C). MIS instead drops samples with ρ > C.",R`\hat A\,\nabla\log\pt\ \longrightarrow\ \min(\rho,C)\,\hat A\,\nabla\log\pt`],
+
+["grpo","icepop","mask k ∉ [α, β]","A token-level mask on the train/infer probability ratio k: tokens whose k falls outside [α, β] are excluded from the gradient, on both sides, while the rest are kept.",R`\min\big(r\hat A,\mathrm{clip}(r)\hat A\big)\ \longrightarrow\ \mathcal M(k)\cdot\min\big(r\hat A,\mathrm{clip}(r)\hat A\big)`],
+
+["opd","mopd","routed teachers","On-policy distillation with a reverse KL to one teacher is extended to several frozen domain teachers: each prompt is routed to the teacher of its domain, and the loss is a policy gradient with a clipped teacher–student log-ratio advantage (or a top-k loss).",R`\pi_T\ \longrightarrow\ \pd\quad(\text{teacher chosen by the prompt's domain }d)`]
+
+];
+
+
+
+const W = 128, H = 46;
+
+const P = {}; N.forEach(n => P[n[0]] = { id:n[0], label:n[1], year:n[2], cat:n[3], x:n[4], y:n[5], links:n[6], F:n[7] });
+
+const svg = document.getElementById("pf-g"), panel = document.getElementById("pf-p");
+
+const NS = "http://www.w3.org/2000/svg";
+
+const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+
+const defs = mk("defs", {}, svg);
+
+[["pfa", "#aaa"], ["pfh", "#3F9C84"]].forEach(([id, c]) => {
+
+const m = mk("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+
+  mk("path", { d: "M0 0L10 5L0 10z", fill: c }, m);
+
+});
+
+
+
+const eg = mk("g", {}, svg), ng = mk("g", {}, svg);
+
+const edges = E.map(([a, b, lab, desc, d]) => {
+
+const pa = P[a], pb = P[b], x1 = pa.x + W / 2, y1 = pa.y, x2 = pb.x - W / 2, y2 = pb.y, dx = (x2 - x1) / 2;
+
+const g = mk("g", { class: "e" }, eg);
+
+  mk("path", { d: `M${x1} ${y1}C${x1 + dx} ${y1},${x2 - dx} ${y2},${x2} ${y2}`, fill: "none", stroke: "transparent", "stroke-width": 12 }, g);
+
+const p = mk("path", { d: `M${x1} ${y1}C${x1 + dx} ${y1},${x2 - dx} ${y2},${x2} ${y2}`, fill: "none" }, g);
+
+const t = mk("text", { class: "el", x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 3, "text-anchor": "middle" }, g);
+
+  t.textContent = lab;
+
+  g.addEventListener("click", () => sel(b));
+
+  return { a, b, desc, d, p, g };
+
+});
+
+Object.values(P).forEach(n => {
+
+const [f, s] = C[n.cat];
+
+const g = mk("g", { class: "n", transform: `translate(${n.x - W / 2},${n.y - H / 2})` }, ng);
+
+n.r = mk("rect", { width: W, height: H, rx: 9, fill: f, stroke: s, "stroke-width": 1.5 }, g);
+
+const t = mk("text", { x: W / 2, y: 21, "text-anchor": "middle", "font-size": 13, "font-weight": 500, fill: "#1a1a1a" }, g); t.textContent = n.label;
+
+const y = mk("text", { x: W / 2, y: 36, "text-anchor": "middle", "font-size": 10, fill: "rgba(0,0,0,0.5)" }, g); y.textContent = n.year;
+
+  g.addEventListener("click", () => sel(n.id));
+
+});
+
+
+
+const lg = document.getElementById("pf-lg");
+
+Object.values(C).forEach(c => { lg.insertAdjacentHTML("beforeend", `<span><span class="pf-dot" style="background:${c[0]};border:1px solid ${c[1]}"></span>${c[2]}</span>`); });
+
+
+
+const tex = (el, s) => katex.render(s, el, { displayMode: true, throwOnError: false, macros: Object.assign({}, M) });
+
+const el = (cls, html) => { const d = document.createElement("div"); d.className = cls; if (html != null) d.innerHTML = html; return d; };
+
+
+
+function sel(id) {
+
+const n = P[id];
+
+Object.values(P).forEach(m => m.r.setAttribute("stroke-width", m.id === id ? 3.5 : 1.5));
+
+  edges.forEach(e => {
+
+const inn = e.b === id, out = e.a === id;
+
+e.p.setAttribute("stroke", inn ? "#3F9C84" : out ? "#777" : "#ccc");
+
+e.p.setAttribute("stroke-width", inn ? 2.2 : 1.4);
+
+e.p.setAttribute("marker-end", `url(#${inn ? "pfh" : "pfa"})`);
+
+e.g.style.opacity = inn || out ? 1 : 0.55;
+
+  });
+
+  panel.innerHTML = "";
+
+const h = el("ph", `<b>${n.label}</b><span class="y">${n.year}</span>`);
+
+  n.links.forEach(([t, u]) => h.insertAdjacentHTML("beforeend", `<a class="pl" href="${u}" target="_blank" rel="noopener">${t}</a>`));
+
+  panel.appendChild(h);
+
+const ins = edges.filter(e => e.b === id);
+
+  if (ins.length) {
+
+    panel.appendChild(el("sec", "What changed vs. the parent"));
+
+    ins.forEach(e => {
+
+const c = el("ch", ""); c.appendChild(el("t", `<b>${P[e.a].label} → ${n.label}.</b> ${e.desc}`));
+
+const f = el("fm"); c.appendChild(f); tex(f, e.d); panel.appendChild(c);
+
+    });
+
+  }
+
+  panel.appendChild(el("sec", "Formulas"));
+
+  n.F.forEach(([cap, s]) => {
+
+    panel.appendChild(el("fc", cap));
+
+const f = el("fm"); panel.appendChild(f); tex(f, s);
+
+  });
+
+const nav = (title, ids) => {
+
+    if (!ids.length) return;
+
+    panel.appendChild(el("sec", title));
+
+const c = el("chips");
+
+ids.forEach(i => { const b = document.createElement("button"); b.textContent = P[i].label; b.onclick = () => sel(i); c.appendChild(b); });
+
+    panel.appendChild(c);
+
+  };
+
+}
+
+sel("grpo");
+
+})();
+
+</script>
+
+

@@ -2,3 +2,14 @@
   path: posts/attention-evolution/index.qmd
   image: images/attention-evolution/lifetree.jpg
   description: "An interactive family tree of attention variants"
+
+- title: "Policygrad evolution"
+  path: posts/policygrad-evolution/index.qmd
+  image: images/policygrad-evolution/policyevolve.png
+  description: "An interactive family tree of attention variants"
+  
+- title: "RL fundamentals"
+  path: sections/rl_fundamentals.qmd
+  image: images/rl-basics/rlbasics.png
+  description: "Definitions and formal derivation"
+

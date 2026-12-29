@@ -2,7 +2,15 @@
   {
     "listing": "/index.html",
     "items": [
-      "/posts/attention-evolution/index.html"
+      "/posts/attention-evolution/index.html",
+      "/posts/policygrad-evolution/index.html"
+    ]
+  },
+  {
+    "listing": "/sections/rl_fundamentals.html",
+    "items": [
+      "/posts/RL_fundamentals/index_1.html",
+      "/posts/RL_fundamentals/policygrad.html"
     ]
   }
 ]

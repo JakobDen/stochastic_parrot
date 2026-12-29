@@ -1,0 +1,24 @@
+---
+title: "RL fundamentals"
+page-layout: full
+draft: true
+listing:
+  id: RL_fundamentals
+  contents: ../posts/RL_fundamentals/*.qmd
+  type: default
+  sort: "filename asc"
+---
+
+We are going to derive TRPO as all of the modern methods of RL are linear approximations of that formula.
+
+### Structure
+* **Part 1:** Primitive policy methods
+* **Part 2:** Matrix reformulation
+* **Part 3:** TRPO derivation
+
+---
+
+## Materials
+
+::: {#RL_fundamentals}
+:::
